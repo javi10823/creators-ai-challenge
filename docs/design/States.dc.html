@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loading, error and empty</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#1d211f;background:#f6f3ee}
+button{font-family:inherit}
+:focus-visible{outline:2px solid #2c5a4d;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 420px; background: #f6f3ee; padding: 32px 28px; display: flex; gap: 20px; flex-wrap: wrap; box-sizing: border-box">
+  <section aria-label="Loading" style="flex: 1 1 320px; background: #ffffff; border: 1px solid #e6e1d8; border-radius: 16px; padding: 22px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #46504b">Loading</div>
+    <div style="margin-top: 16px; height: 18px; width: 60%; border-radius: 6px; background: #ece8df"></div>
+    <div style="margin-top: 12px; height: 14px; width: 90%; border-radius: 6px; background: #ece8df"></div>
+    <div style="margin-top: 8px; height: 14px; width: 75%; border-radius: 6px; background: #ece8df"></div>
+    <div style="margin-top: 16px; height: 56px; border-radius: 10px; background: #ece8df"></div>
+  </section>
+  <section aria-label="Error" role="alert" style="flex: 1 1 320px; background: #ffffff; border: 1px solid #e6b8b0; border-radius: 16px; padding: 22px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #a1362a">Error</div>
+    <h2 style="margin: 12px 0 6px; font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">We could not load your conversations</h2>
+    <p style="margin: 0 0 16px; color: #46504b; line-height: 1.5">Your data is safe. Check your connection and try again.</p>
+    <button style="min-height: 44px; padding: 0 20px; border: 1px solid #8d8778; border-radius: 10px; background: #ffffff; font-size: 15px; cursor: pointer">Try again</button>
+  </section>
+  <section aria-label="Empty" style="flex: 1 1 320px; background: #ffffff; border: 1px dashed #b5ae9e; border-radius: 16px; padding: 22px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #46504b">Empty</div>
+    <h2 style="margin: 12px 0 6px; font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Nothing needs your decision</h2>
+    <p style="margin: 0; color: #46504b; line-height: 1.5">When a brand asks for something outside your rules, it shows up here with a recommendation.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":420}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

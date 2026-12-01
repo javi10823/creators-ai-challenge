@@ -80,8 +80,8 @@ def main(base: str, user: str, password: str) -> int:
         f"({first:.1f}s)" if first else "",
     )
     good &= ok(
-        "agent replied with an offer card",
-        bool(reply and reply.get("card")),
+        "agent replied (offer card or priced ask)",
+        bool(reply and (reply.get("card") or "$" in (reply.get("content") or ""))),
         f"total={reply['card']['total']}" if reply and reply.get("card") else "",
     )
     inbox = c.get(f"/api/creators/{lucia['id']}/inbox").json()

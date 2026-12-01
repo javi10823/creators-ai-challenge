@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brand: start a conversation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#1d211f;background:#f6f3ee}
+button{font-family:inherit}
+:focus-visible{outline:2px solid #2c5a4d;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 720px; background: #f6f3ee; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 28px; padding: 0 28px; min-height: 60px; background: #ffffff; border-bottom: 1px solid #e6e1d8; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#2c5a4d"/><path d="M7 14.5l4 4 8-9" fill="none" stroke="#f6f3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Talent Agent</span>
+    </div>
+    <nav aria-label="Views" style="display: flex; gap: 4px; background: #f1ede6; padding: 4px; border-radius: 999px">
+      <a href="#" aria-current="page" style="padding: 9px 16px; border-radius: 999px; background: #2c5a4d; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none">I am the brand</a>
+      <a href="#" style="padding: 9px 16px; border-radius: 999px; color: #3d4642; font-size: 14px; text-decoration: none">I am the creator</a>
+      <a href="#" style="padding: 9px 16px; border-radius: 999px; color: #3d4642; font-size: 14px; text-decoration: none">Inspector</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <button style="min-height: 44px; padding: 0 8px; border: none; background: none; color: #3d4642; font-size: 14px; cursor: pointer">Sign out</button>
+    </div>
+  </header>
+  <main style="max-width: 640px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 40px 28px; display: flex; flex-direction: column; gap: 18px">
+    <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 28px; font-weight: 600">Start a conversation</h1>
+    <p style="margin: 0; color: #46504b; line-height: 1.5">Pretend you are a brand writing to a creator&#39;s agent. Your message is answered within seconds.</p>
+    <label for="who" style="font-size: 14px; font-weight: 600">Who do you want to work with?</label>
+    <select id="who" style="min-height: 48px; padding: 0 12px; border: 1px solid #8d8778; border-radius: 12px; font-size: 16px; background: #ffffff"><option>Lucía Ferraro · fitness &amp; wellness</option><option>Tomás Ibarra · tech &amp; gaming</option></select>
+    <label for="brand" style="font-size: 14px; font-weight: 600">Your brand</label>
+    <input id="brand" value="Glow Skincare" style="min-height: 48px; padding: 0 14px; border: 1px solid #8d8778; border-radius: 12px; font-size: 16px; font-family: inherit">
+    <label for="msg" style="font-size: 14px; font-weight: 600">Your first message</label>
+    <textarea id="msg" rows="4" style="padding: 14px; border: 1px solid #8d8778; border-radius: 12px; font-size: 16px; font-family: inherit; line-height: 1.5">Hi! We&#39;re Glow Skincare. Our budget is $800.00 for a Reel plus a story set.</textarea>
+    <div><button style="min-height: 48px; padding: 0 26px; border: none; border-radius: 12px; background: #2c5a4d; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer">Send</button></div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":720}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

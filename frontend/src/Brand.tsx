@@ -5,7 +5,7 @@ import {
   follow,
   get,
   post,
-  statusLabel,
+  brandStatusLabel,
   when,
   type Conversation,
   type Creator,
@@ -47,7 +47,7 @@ export default function Brand({ creator, selected }: { creator: Creator; selecte
                         <strong>{c.brand_name}</strong>
                         <span className="muted small">{c.last_message}</span>
                       </span>
-                      <Badge tone={toneOf(c.status)}>{statusLabel(c.status)}</Badge>
+                      <Badge tone={toneOf(c.status)}>{brandStatusLabel(c.status)}</Badge>
                     </button>
                   </li>
                 ))}
@@ -251,7 +251,7 @@ function Chat({
                   ← Conversations
                 </button>
                 <h2>{c.brand_name}</h2>
-                <Badge tone={toneOf(c.status)}>{statusLabel(c.status)}</Badge>
+                <Badge tone={toneOf(c.status)}>{brandStatusLabel(c.status)}</Badge>
                 {c.awaiting_creator && <span className="muted small">Waiting for {c.creator.name.split(' ')[0]} to decide</span>}
               </header>
               <div

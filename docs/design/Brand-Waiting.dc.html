@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brand view: waiting for the creator</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#1d211f;background:#f6f3ee}
+a{color:#2c5a4d}a:hover{color:#1e4137}
+button{font-family:inherit}
+:focus-visible{outline:2px solid #2c5a4d;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 720px; background: #f6f3ee; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; gap: 28px; padding: 0 28px; min-height: 60px; background: #ffffff; border-bottom: 1px solid #e6e1d8; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#2c5a4d"/><path d="M7 14.5l4 4 8-9" fill="none" stroke="#f6f3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Talent Agent</span>
+    </div>
+    <nav aria-label="Views" style="display: flex; gap: 4px; background: #f1ede6; padding: 4px; border-radius: 999px">
+      <a href="#" aria-current="page" style="padding: 9px 16px; border-radius: 999px; background: #2c5a4d; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none">I am the brand</a>
+      <a href="#" style="padding: 9px 16px; border-radius: 999px; color: #3d4642; font-size: 14px; text-decoration: none">I am the creator</a>
+      <a href="#" style="padding: 9px 16px; border-radius: 999px; color: #3d4642; font-size: 14px; text-decoration: none">Inspector</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <span style="font-size: 13px; color: #55605b">Writing to</span>
+      <button style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #8d8778; border-radius: 10px; background: #ffffff; font-size: 14px; cursor: pointer">
+        <span style="width: 24px; height: 24px; border-radius: 50%; background: #e4eeea; color: #2c5a4d; font-size: 11px; font-weight: 600; display: grid; place-items: center">TI</span>
+        Tomás Ibarra
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="#3d4642" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button style="min-height: 44px; padding: 0 8px; border: none; background: none; color: #3d4642; font-size: 14px; cursor: pointer">Sign out</button>
+    </div>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 20px; padding: 24px 28px; max-width: 1360px; width: 100%; box-sizing: border-box; margin: 0 auto; align-items: flex-start">
+
+    <aside aria-label="Conversations with Tomás" style="flex: 0 0 250px; display: flex; flex-direction: column; gap: 10px">
+      <button style="min-height: 48px; padding: 0 16px; border: none; border-radius: 12px; background: #2c5a4d; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center">
+        New conversation
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button aria-current="true" style="display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 14px; border: 1px solid #2c5a4d; border-radius: 12px; background: #e4eeea; cursor: pointer">
+        <span style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><strong style="font-size: 15px">PixelForge Studio</strong><span style="font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #fbefd6; color: #8a5200">awaiting creator</span></span>
+        <span style="font-size: 13px; color: #3d4642; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Dejame consultarlo con Tomás…</span>
+      </button>
+    </aside>
+
+    <section aria-label="Conversation" style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #e6e1d8; border-radius: 16px; overflow: hidden; min-height: 560px">
+      <header style="display: flex; align-items: baseline; gap: 12px; padding: 16px 22px; border-bottom: 1px solid #efebe3">
+        <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">PixelForge Studio</h2>
+        <span style="margin-left: auto; font-size: 13px; color: #3d4642">talking with Tomás Ibarra · @TechConTomi</span>
+      </header>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 22px">
+        <div style="align-self: flex-end; max-width: 78%; background: #e4eeea; padding: 12px 16px; border-radius: 18px 18px 4px 18px; line-height: 1.5">
+          Hola Tomás! Somos PixelForge, una app de diseño. Queremos un video dedicado en tu canal, tenemos USD 6000 de presupuesto.
+          <div style="margin-top: 4px; font-size: 11px; color: #46504b">Dec 1 · 5:48 PM</div>
+        </div>
+        <div style="align-self: flex-start; max-width: 82%; background: #f1ede6; padding: 12px 16px; border-radius: 18px 18px 18px 4px; line-height: 1.5">
+          Gracias por escribirnos! Dejame consultarlo con Tomás y te respondo en breve.
+          <div style="margin-top: 4px; font-size: 11px; color: #46504b">Dec 1 · 5:48 PM</div>
+        </div>
+        <div style="padding: 12px 16px; background: #fbefd6; color: #5c3a00; border-radius: 12px; font-size: 14px">Waiting for the creator&#39;s decision. For this demo, switch to <a href="#">I am the creator</a> to answer.</div>
+      </div>
+      <form style="display: flex; gap: 10px; padding: 14px 18px; border-top: 1px solid #efebe3; background: #fbfaf7; align-items: center">
+        <input aria-label="Your message" disabled placeholder="Waiting for the creator…" style="flex: 1; height: 48px; padding: 0 16px; border: 1px solid #8d8778; border-radius: 12px; background: #eceae3; font-size: 15px; font-family: inherit">
+        <button type="button" disabled style="height: 48px; padding: 0 22px; border: 1px solid #cfd9d4; border-radius: 12px; background: #e4eeea; color: #46504b; font-size: 15px; font-weight: 600">Send</button>
+      </form>
+    </section>
+
+    <aside aria-label="Deal sheet" style="flex: 0 0 320px; display: flex; flex-direction: column; gap: 16px; background: #ffffff; border: 1px solid #e6e1d8; border-radius: 16px; padding: 20px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <h3 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Deal sheet</h3>
+        <span style="font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #fbefd6; color: #8a5200">awaiting creator</span>
+      </div>
+      <section>
+        <h4 style="margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #46504b">What you asked for</h4>
+        <div style="border: 1px solid #e6e1d8; border-radius: 12px; padding: 12px 14px; background: #fbfaf7; font-size: 14px">
+          <div style="margin-bottom: 8px">Dedicated YouTube video</div>
+          <div style="display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; color: #3d4642">
+            <span style="color: #46504b">Budget</span><span>$6,000.00</span>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h4 style="margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #46504b">Our current offer</h4>
+        <div style="border: 1px dashed #b5ae9e; border-radius: 12px; padding: 12px 14px; background: #ffffff; font-size: 14px; color: #3d4642; line-height: 1.5">Waiting for the creator&#39;s decision. No offer has been made yet.</div>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":720}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

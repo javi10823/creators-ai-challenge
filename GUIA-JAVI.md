@@ -215,6 +215,11 @@ docker compose exec db psql -U talent -c "select name, kind, duration_ms, left(o
 
 **Verificado:** 284 tests de backend en verde, lint y build del frontend limpios, y recorrido real en el navegador: marca → escala → creador escribe con sus palabras → ve los términos exactos → aprueba → la marca ve la oferta.
 
+### Diseño visual (aplicado después del bloque 5)
+- Los 10 tableros están en `docs/design/` y el lienzo publicado es el artifact de Design. Los revisaron Fable (4 rondas) y OpenAI (2 rondas, en `docs/audits/openai-design-review-r1.md` y `-r2.md`). Ninguno dejó problemas graves y vos lo aprobaste.
+- Se aplicó solo como capa de estilo: `frontend/src/index.css` (colores, tipografías Fraunces e Inter, botones de 44px, bordes con contraste), `index.html` (fuentes) y dos etiquetas: `brandStatusLabel` (la marca ve "declined" donde el creador ve "spam") y `languageName` (es → Spanish). Si te piden cambiar un color o un tamaño, es `index.css`.
+- Quedó afuera a propósito: flujo de "después del cierre", más estados de validación y un celular totalmente fluido.
+
 ## 9. Cómo correrlo
 
 ```bash

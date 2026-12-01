@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Creator: tell it how to proceed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#1d211f;background:#f6f3ee}
+button{font-family:inherit}
+:focus-visible{outline:2px solid #2c5a4d;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #f6f3ee; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 28px; padding: 0 28px; min-height: 60px; background: #ffffff; border-bottom: 1px solid #e6e1d8; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#2c5a4d"/><path d="M7 14.5l4 4 8-9" fill="none" stroke="#f6f3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Talent Agent</span>
+    </div>
+    <nav aria-label="Views" style="display: flex; gap: 4px; background: #f1ede6; padding: 4px; border-radius: 999px">
+      <a href="#" style="padding: 9px 16px; border-radius: 999px; color: #3d4642; font-size: 14px; text-decoration: none">I am the brand</a>
+      <a href="#" aria-current="page" style="padding: 9px 16px; border-radius: 999px; background: #2c5a4d; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none">I am the creator</a>
+      <a href="#" style="padding: 9px 16px; border-radius: 999px; color: #3d4642; font-size: 14px; text-decoration: none">Inspector</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <button style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #8d8778; border-radius: 10px; background: #ffffff; font-size: 14px; cursor: pointer">
+        <span style="width: 24px; height: 24px; border-radius: 50%; background: #e4eeea; color: #2c5a4d; font-size: 11px; font-weight: 600; display: grid; place-items: center">TI</span>
+        Tomás Ibarra
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="#3d4642" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button style="min-height: 44px; padding: 0 8px; border: none; background: none; color: #3d4642; font-size: 14px; cursor: pointer">Sign out</button>
+    </div>
+  </header>
+  <main style="max-width: 760px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 32px 28px 48px; display: flex; flex-direction: column; gap: 20px">
+    <div>
+      <div style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Tomás Ibarra</div>
+      <div style="color: #46504b; font-size: 14px">@TechConTomi · Tech &amp; gaming · Needs your decision</div>
+    </div>
+    <a href="#" style="font-size: 14px; color: #2c5a4d">Back to PixelForge Studio</a>
+    <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 26px; font-weight: 600">Tell the agent how to proceed</h1>
+    <p style="margin: 0; color: #46504b; line-height: 1.5">Write it the way you would say it. I turn it into exact terms, and nothing is sent to the brand until you confirm them.</p>
+
+    <label for="instr" style="font-size: 14px; font-weight: 600">Your instruction</label>
+    <textarea id="instr" rows="3" style="padding: 14px; border: 1px solid #8d8778; border-radius: 12px; font-size: 16px; font-family: inherit; line-height: 1.5">Ask for $8,000.00 and net 30, and tell them we can do it in English too.</textarea>
+    <div><button style="min-height: 44px; padding: 0 20px; border: 1px solid #8d8778; border-radius: 10px; background: #ffffff; font-size: 15px; cursor: pointer">Interpret</button></div>
+
+    <section aria-label="Interpretation" style="background: #ffffff; border: 2px solid #2c5a4d; border-radius: 16px; padding: 20px 22px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #2c5a4d">This is exactly what you would approve</div>
+      <div style="margin: 10px 0 12px; font-size: 16px; font-weight: 500">Dedicated YouTube video</div>
+      <div style="display: grid; grid-template-columns: max-content 1fr; gap: 6px 22px; font-size: 15px">
+        <span style="color: #46504b">They offered</span><span>$6,000.00</span>
+        <span style="color: #46504b">Content fee</span><span><strong>$8,000.00</strong> <em style="font-size: 12px; color: #8a5200; font-style: normal">changed from $9,000.00</em></span>
+        <span style="color: #46504b">Payment</span><span>net 30</span>
+        <span style="color: #46504b">Goes live</span><span>Dec 31, 2026</span>
+        <span style="color: #46504b">Content language</span><span>Spanish, one version</span>
+        <span style="color: #46504b">Paid usage</span><span>not included</span>
+        <span style="color: #46504b">Exclusivity</span><span>none</span>
+        <span style="color: #46504b">Revisions</span><span>one round</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 12px; border-top: 1px dashed #b5ae9e">
+        <span style="font-weight: 600">Total</span>
+        <span style="font-family: 'Fraunces', Georgia, serif; font-size: 30px; font-weight: 600">$8,000.00</span>
+      </div>
+      <p style="margin: 10px 0 0; padding: 10px 12px; background: #fbefd6; border-radius: 10px; font-size: 13px; color: #5c3a00">You said &ldquo;we can do it in English too&rdquo;. I did not add a second version or any extra fee: the deal stays one video in Spanish. Change your words if you want an English version priced in.</p>
+      <p style="margin: 10px 0 0; font-size: 13px; color: #46504b">Your draft is saved. If you close this page, it is still here.</p>
+      <div style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap">
+        <button style="min-height: 48px; padding: 0 24px; border: none; border-radius: 12px; background: #2c5a4d; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer">Confirm and approve</button>
+        <button style="min-height: 48px; padding: 0 22px; border: 1px solid #8d8778; border-radius: 12px; background: #ffffff; font-size: 15px; cursor: pointer">Change my words</button>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

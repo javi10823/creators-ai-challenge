@@ -1,0 +1,35 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-01T21:00:00Z" },
+  "title": "AI Talent Agent UI",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1360, "h": 900, "title": "1 · Brand: negotiating, live deal sheet", "expand": "fill" },
+    "Brand-Closed.dc.html": { "x": 1440, "y": 0, "w": 1360, "h": 900, "title": "2 · Brand: deal closed", "expand": "fill" },
+    "Brand-New.dc.html": { "x": 0, "y": 1020, "w": 1360, "h": 720, "title": "3 · Brand: start a conversation", "expand": "fill" },
+    "Mobile-Chat.dc.html": { "x": 1440, "y": 1020, "w": 390, "h": 844, "title": "4 · Phone: the brand chat" },
+    "Creator-Decision.dc.html": { "x": 0, "y": 2040, "w": 1360, "h": 1000, "title": "5 · Creator: needs your decision", "expand": "fill" },
+    "Creator-Instruction.dc.html": { "x": 1440, "y": 2040, "w": 1360, "h": 900, "title": "6 · Creator: in your own words, then the exact terms", "expand": "fill" },
+    "Creator-Inbox.dc.html": { "x": 0, "y": 3160, "w": 1360, "h": 940, "title": "7 · Creator: inbox", "expand": "fill" },
+    "Creator-Deals.dc.html": { "x": 1440, "y": 3160, "w": 1360, "h": 940, "title": "8 · Creator: closed deals and uplift", "expand": "fill" },
+    "Brand-Waiting.dc.html": { "x": 1440, "y": 4180, "w": 1360, "h": 720, "title": "10 · Brand: waiting for the creator", "expand": "fill" },
+    "States.dc.html": { "x": 0, "y": 4180, "w": 1360, "h": 420, "title": "9 · Loading, error and empty", "expand": "fill" }
+  },
+  "order": [
+    "Main.dc.html",
+    "Brand-Closed.dc.html",
+    "Brand-New.dc.html",
+    "Mobile-Chat.dc.html",
+    "Creator-Decision.dc.html",
+    "Creator-Instruction.dc.html",
+    "Creator-Inbox.dc.html",
+    "Creator-Deals.dc.html",
+    "States.dc.html",
+    "Brand-Waiting.dc.html"
+  ],
+  "notes": {
+    "title": { "x": 0, "y": -300, "text": "AI Talent Agent: the screens that matter", "kind": "title1", "maxW": 2800 }
+  },
+  "designSystems": []
+}

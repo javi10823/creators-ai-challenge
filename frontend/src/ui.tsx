@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { explain, money, type Card } from './api'
+import { explain, languageName, money, type Card } from './api'
 import type { Tone } from './tone'
 
 export function Loading() {
@@ -149,7 +149,7 @@ export function OfferCard({
         {card.content_language && (
           <>
             <dt>Content language</dt>
-            <dd>{card.content_language}</dd>
+            <dd>{languageName(card.content_language)}</dd>
           </>
         )}
       </dl>

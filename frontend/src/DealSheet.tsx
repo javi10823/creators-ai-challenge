@@ -1,4 +1,4 @@
-import { money, statusLabel, type Conversation } from './api'
+import { money, brandStatusLabel, type Conversation } from './api'
 import { Badge, OfferCard } from './ui'
 import { toneOf } from './tone'
 
@@ -11,7 +11,7 @@ const NEXT: Record<string, string> = {
   closed: 'Agreed. A change now goes to the creator, not to the agent.',
   declined: 'The creator declined this one.',
   lost: 'The conversation ended.',
-  spam: 'Filtered as unsolicited.',
+  spam: 'The creator declined this one.',
 }
 
 /** The deal sheet beside the chat: two cards built from structured data (never HTML). */
@@ -21,7 +21,7 @@ export default function DealSheetPanel({ conv }: { conv: Conversation }) {
     <aside className="panel stack sheet" aria-label="Deal sheet">
       <div className="between">
         <h3>Deal sheet</h3>
-        <Badge tone={toneOf(conv.status)}>{statusLabel(conv.status)}</Badge>
+        <Badge tone={toneOf(conv.status)}>{brandStatusLabel(conv.status)}</Badge>
       </div>
       <p className="muted small">{NEXT[conv.status] ?? ''}</p>
 

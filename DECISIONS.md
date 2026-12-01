@@ -78,7 +78,8 @@ Judgment over decoration: the brief asks for polish, not visual perfection, so t
 - **Never lose work.** Unsaved rate-card edits survive tab changes, warn before leaving and lock while saving; a failed background refresh keeps what is on screen and warns instead of replacing it.
 - **Loading, error and empty are designed states** in every view, including the Inspector (a failed fetch is shown as failed, not as "nothing here").
 - **Audited.** One OpenAI audit of the real UI code (`docs/audits/openai-ux-audit.md`) found 15 issues, including four that would have lost a creator's decision or approved a stale draft; all the substantive ones are fixed.
-- **Not a designer's pass.** A content brief for a visual pass is in `docs/DESIGN-BRIEF.md`.
+- **Designed visual pass, applied as a style layer.** Boards in `docs/design/` (10 screens, `.dc.html`) were reviewed by Fable (4 rounds) and OpenAI (2 rounds, `docs/audits/openai-design-review-r1.md` and `-r2.md`); both ended at "approve with changes" with no HIGH left, and the owner approved. It was applied only to `index.css`, fonts and a few labels, with no logic changes: serif headings and totals, 44px targets, 3:1 input borders. The brand view says "declined" where the creator view says "spam" (internal triage). Known gaps not mocked or built: an "after the close" follow-up flow, extra form-validation states, a fluid phone layout beyond the existing breakpoints.
+- Content brief for the visual pass: `docs/DESIGN-BRIEF.md`.
 
 ## 11. Money
 - `Decimal` end to end, `NUMERIC(12,2)` in the DB, text (`"1200.00"`) in the API and in model tool payloads. Rounding is `ROUND_HALF_UP`, applied once per money line; the total is the sum of the displayed lines, so it always adds up.

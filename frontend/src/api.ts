@@ -238,6 +238,12 @@ export const when = (iso: string) =>
 
 export const statusLabel = (s: string) => s.replace(/_/g, ' ')
 
+/** What the BRAND sees: "spam" is the agent's internal triage, so it reads as declined. */
+export const brandStatusLabel = (s: string) => statusLabel(s === 'spam' ? 'declined' : s)
+
+const LANGUAGE_NAMES: Record<string, string> = { es: 'Spanish', en: 'English', pt: 'Portuguese' }
+export const languageName = (code: string) => LANGUAGE_NAMES[code.toLowerCase()] ?? code
+
 // ---- live events -------------------------------------------------------------------------
 export interface StreamHandlers {
   onStatus?: (label: string) => void

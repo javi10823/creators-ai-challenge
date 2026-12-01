@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brand view: negotiating</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#1d211f;background:#f6f3ee}
+a{color:#2c5a4d}a:hover{color:#1e4137}
+button{font-family:inherit}
+:focus-visible{outline:2px solid #2c5a4d;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #f6f3ee; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; gap: 28px; padding: 0 28px; min-height: 60px; background: #ffffff; border-bottom: 1px solid #e6e1d8; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#2c5a4d"/><path d="M7 14.5l4 4 8-9" fill="none" stroke="#f6f3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Talent Agent</span>
+    </div>
+    <nav aria-label="Views" style="display: flex; gap: 4px; background: #f1ede6; padding: 4px; border-radius: 999px">
+      <a href="#" aria-current="page" style="padding: 9px 16px; border-radius: 999px; background: #2c5a4d; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none">I am the brand</a>
+      <a href="#" style="padding: 9px 16px; border-radius: 999px; color: #3d4642; font-size: 14px; text-decoration: none">I am the creator</a>
+      <a href="#" style="padding: 9px 16px; border-radius: 999px; color: #3d4642; font-size: 14px; text-decoration: none">Inspector</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <span style="font-size: 13px; color: #55605b">Writing to</span>
+      <button style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #8d8778; border-radius: 10px; background: #ffffff; font-size: 14px; cursor: pointer">
+        <span style="width: 24px; height: 24px; border-radius: 50%; background: #e4eeea; color: #2c5a4d; font-size: 11px; font-weight: 600; display: grid; place-items: center">LF</span>
+        Lucía Ferraro
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="#3d4642" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button style="min-height: 44px; padding: 0 8px; border: none; background: none; color: #3d4642; font-size: 14px; cursor: pointer">Sign out</button>
+    </div>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 20px; padding: 24px 28px; max-width: 1360px; width: 100%; box-sizing: border-box; margin: 0 auto; align-items: flex-start">
+
+    <aside aria-label="Conversations with Lucía" style="flex: 0 0 250px; display: flex; flex-direction: column; gap: 10px">
+      <button style="min-height: 48px; padding: 0 16px; border: none; border-radius: 12px; background: #2c5a4d; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center">
+        New conversation
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button aria-current="true" style="display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 14px; border: 1px solid #2c5a4d; border-radius: 12px; background: #e4eeea; cursor: pointer">
+        <span style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><strong style="font-size: 15px">Glow Skincare</strong><span style="font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #e1e9f8; color: #2a4b92">negotiating</span></span>
+        <span style="font-size: 13px; color: #3d4642; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Could you do it for $1,000…</span>
+      </button>
+      <button style="display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 14px; border: 1px solid #e6e1d8; border-radius: 12px; background: #ffffff; cursor: pointer">
+        <span style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><strong style="font-size: 15px">Northwind Co.</strong><span style="font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #dcf0e4; color: #1f6a43">closed</span></span>
+        <span style="font-size: 13px; color: #3d4642; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Amazing, thank you! Everything is as on the card.</span>
+      </button>
+      <button style="display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 14px; border: 1px solid #e6e1d8; border-radius: 12px; background: #ffffff; cursor: pointer">
+        <span style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><strong style="font-size: 15px">CraftBrew Co.</strong><span style="font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #f8e1dd; color: #a1362a">declined</span></span>
+        <span style="font-size: 13px; color: #3d4642; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Thank you for thinking of Lu! This one isn&#39;t a fit…</span>
+      </button>
+      <button style="display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 14px; border: 1px solid #e6e1d8; border-radius: 12px; background: #ffffff; cursor: pointer">
+        <span style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><strong style="font-size: 15px">GrowFast Followers</strong><span style="font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #f8e1dd; color: #a1362a">declined</span></span>
+        <span style="font-size: 13px; color: #3d4642; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">BUY 10K FOLLOWERS FOR $5!!!</span>
+      </button>
+    </aside>
+
+    <section aria-label="Conversation" style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #e6e1d8; border-radius: 16px; overflow: hidden; min-height: 780px">
+      <header style="display: flex; align-items: baseline; gap: 12px; padding: 16px 22px; border-bottom: 1px solid #efebe3">
+        <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Glow Skincare</h2>
+        <span style="margin-left: auto; font-size: 13px; color: #3d4642">talking with Lucía Ferraro · @lu.moves</span>
+      </header>
+
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 22px">
+        <div style="align-self: flex-end; max-width: 78%; background: #e4eeea; padding: 12px 16px; border-radius: 18px 18px 4px 18px; line-height: 1.5">
+          Hi! We&#39;re Glow Skincare and we&#39;d love to work with Lu. Our budget is $800 for a Reel plus a story set.
+          <div style="margin-top: 4px; font-size: 11px; color: #46504b">Dec 1 · 5:48 PM</div>
+        </div>
+
+        <div style="align-self: flex-start; max-width: 82%; background: #f1ede6; padding: 14px 16px 16px; border-radius: 18px 18px 18px 4px; line-height: 1.5">
+          Thanks for thinking of Lu! 🌿 Her rate for a Reel plus a story set is $1,650.00, and the card has the full details. Happy to find the right scope together if the budget is fixed.
+          <div style="margin-top: 12px; background: #ffffff; border: 1px solid #e1dbd0; border-radius: 12px; padding: 14px 16px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline">
+              <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #46504b">Offer</span>
+              <span style="font-size: 12px; color: #46504b">the terms on this card are the ones that apply</span>
+            </div>
+            <ul style="margin: 8px 0 10px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+              <li>Instagram Reel</li>
+              <li>Instagram Stories (set of 3)</li>
+            </ul>
+            <div style="display: grid; grid-template-columns: max-content 1fr; gap: 4px 20px; font-size: 14px; color: #3d4642">
+              <span style="color: #46504b">Content fee</span><span>$1,650.00</span>
+              <span style="color: #46504b">Paid usage</span><span>not included (organic only)</span>
+              <span style="color: #46504b">Payment</span><span>net 30</span>
+              <span style="color: #46504b">Goes live</span><span>Jan 15, 2027</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; padding-top: 10px; border-top: 1px dashed #b5ae9e">
+              <span style="font-size: 14px; font-weight: 600">Total</span>
+              <span style="font-family: 'Fraunces', Georgia, serif; font-size: 26px; font-weight: 600">$1,650.00</span>
+            </div>
+            <details style="margin-top: 8px; font-size: 13px; color: #3d4642">
+              <summary style="cursor: pointer; min-height: 44px; display: flex; align-items: center; color: #2c5a4d; font-weight: 500">What the fee includes</summary>
+              <ul style="margin: 6px 0 0; padding-left: 18px">
+                <li>Organic publication on Lucía&#39;s own channels</li>
+                <li>One round of revisions, no re-shoots</li>
+                <li>Paid usage is a separate license</li>
+              </ul>
+            </details>
+          </div>
+          <div style="margin-top: 6px; font-size: 11px; color: #46504b">Dec 1 · 5:48 PM</div>
+        </div>
+
+        <div style="align-self: flex-end; max-width: 78%; background: #e4eeea; padding: 12px 16px; border-radius: 18px 18px 4px 18px; line-height: 1.5">
+          That&#39;s above what we planned. Could you do it for $1,000 with 60 days of ads included?
+          <div style="margin-top: 4px; font-size: 11px; color: #46504b">Dec 1 · 5:51 PM</div>
+        </div>
+
+        <div style="align-self: flex-start; display: flex; align-items: center; gap: 10px; color: #3d4642; font-size: 14px; padding: 4px 2px">
+          <span style="display: inline-flex; gap: 4px" aria-hidden="true"><span style="width: 7px; height: 7px; border-radius: 50%; background: #2c5a4d; opacity: 0.35"></span><span style="width: 7px; height: 7px; border-radius: 50%; background: #2c5a4d; opacity: 0.65"></span><span style="width: 7px; height: 7px; border-radius: 50%; background: #2c5a4d"></span></span>
+          <span role="status">Pricing the scope…</span>
+        </div>
+      </div>
+
+      <form style="display: flex; gap: 10px; padding: 14px 18px; border-top: 1px solid #efebe3; background: #fbfaf7; align-items: center">
+        <input aria-label="Your message" placeholder="Reply as the brand…" style="flex: 1; height: 48px; padding: 0 16px; border: 1px solid #8d8778; border-radius: 12px; background: #ffffff; font-size: 15px; font-family: inherit">
+        <span style="font-size: 12px; color: #46504b">Send unlocks when the reply is ready</span>
+        <button type="button" disabled style="height: 48px; padding: 0 22px; border: 1px solid #cfd9d4; border-radius: 12px; background: #e4eeea; color: #46504b; font-size: 15px; font-weight: 600">Send</button>
+      </form>
+    </section>
+
+    <aside aria-label="Deal sheet" style="flex: 0 0 320px; display: flex; flex-direction: column; gap: 16px; background: #ffffff; border: 1px solid #e6e1d8; border-radius: 16px; padding: 20px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <h3 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Deal sheet</h3>
+        <span style="font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #e1e9f8; color: #2a4b92">negotiating</span>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: #3d4642; line-height: 1.5">The agent is working on a counter to your last message.</p>
+
+      <section>
+        <h4 style="margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #46504b">What you asked for</h4>
+        <div style="border: 1px solid #e6e1d8; border-radius: 12px; padding: 12px 14px; background: #fbfaf7; font-size: 14px">
+          <div style="display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px"><span>Instagram Reel</span><span>Instagram Stories (set of 3)</span></div>
+          <div style="display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; color: #3d4642">
+            <span style="color: #46504b">Content fee</span><span>$1,000.00</span>
+            <span style="color: #46504b">Paid usage</span><span>60 days, included</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h4 style="margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #46504b">Our current offer</h4>
+        <div style="border: 1px solid #2c5a4d; border-radius: 12px; padding: 12px 14px; background: #ffffff; font-size: 14px">
+          <div style="display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px"><span>Instagram Reel</span><span>Instagram Stories (set of 3)</span></div>
+          <div style="display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; color: #3d4642">
+            <span style="color: #46504b">Content fee</span><span>$1,650.00</span>
+            <span style="color: #46504b">Paid usage</span><span>not included</span>
+            <span style="color: #46504b">Payment</span><span>net 30</span>
+            <span style="color: #46504b">Goes live</span><span>Jan 15, 2027</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #b5ae9e">
+            <span style="font-weight: 600">Total</span>
+            <span style="font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600">$1,650.00</span>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
