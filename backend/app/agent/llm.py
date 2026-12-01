@@ -24,6 +24,7 @@ from app.agent.tool_specs import tool_specs
 from app.agent.toolbox import Toolbox
 from app.agent.tracing import Tracer
 from app.config import Settings
+from app.textutil import clean_deep, clean_text
 
 MAX_TOOL_STEPS = 8
 
@@ -76,8 +77,10 @@ class LLMs:
             _check_refusal(raw)
             if out.get("parsing_error") or out.get("parsed") is None:
                 raise LLMUnavailable(f"unparseable structured output: {out.get('parsing_error')}")
-            sp.output = out["parsed"]
-            return out["parsed"]
+            # strip NULs the model may have put inside quoted strings (Postgres rejects them)
+            parsed = out["parsed"].model_validate(clean_deep(out["parsed"].model_dump()))
+            sp.output = parsed
+            return parsed
 
     async def understand(self, ctx: Ctx, tracer: Tracer) -> Understanding:
         return await self._structured(
@@ -130,6 +133,7 @@ class LLMs:
             sp.tokens_in, sp.tokens_out = _usage(ai)
             _check_refusal(ai)
             text = ai.text.strip() if hasattr(ai, "text") else str(ai.content).strip()
+            text = clean_text(text)
             sp.output = text
             return text
 
@@ -163,7 +167,7 @@ class LLMs:
                 )
                 continue
             for call in ai.tool_calls:
-                out = await toolbox.run(call["name"], call["args"])
+                out = await toolbox.run(call["name"], clean_deep(call["args"]))
                 messages.append(
                     ToolMessage(content=out, tool_call_id=call["id"], name=call["name"])
                 )

@@ -461,3 +461,22 @@ async def test_a_returning_client_is_told_which_run_to_follow(api):
     assert conv["active_input"] == {"input_id": str(pending_id), "after_seq": conv["last_seq"]}
     async with session_scope() as s:  # leave nothing half-done for the fixture teardown
         (await s.get(Input, pending_id)).status = "applied"
+
+
+# --------------------------------------------------------------------------- NUL characters
+async def test_a_nul_character_from_the_brand_never_reaches_the_database(api):
+    """Seen with the real model: a NUL inside text made PostgreSQL reject the whole write."""
+    r = await api.post(
+        "/api/conversations",
+        json={
+            "creator_id": await creator_id(api),
+            "brand_name": "Nul\x00 Brand",
+            "text": FIRST + "\x00",
+        },
+    )
+    assert r.status_code == 201, r.text
+    s = r.json()
+    await stream(api, s)
+    conv = (await api.get(f"/api/conversations/{s['conversation_id']}")).json()
+    assert conv["brand_name"] == "Nul Brand"
+    assert all("\x00" not in m["content"] for m in conv["messages"])

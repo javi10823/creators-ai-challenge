@@ -5,9 +5,10 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_validator
 
 from app.domain.profile import ProfileData
+from app.textutil import clean_text
 
 # Decimal in Python, "1200.00" on the wire. Never float.
 MoneyStr = Annotated[Decimal, PlainSerializer(lambda v: f"{v:.2f}", return_type=str)]
@@ -48,10 +49,20 @@ class ConversationCreate(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     input_id: UUID | None = None  # client-generated: retrying the same id never duplicates
 
+    @field_validator("brand_name", "text", mode="before")
+    @classmethod
+    def _no_nul(cls, v: Any) -> Any:
+        return clean_text(v) if isinstance(v, str) else v
+
 
 class MessageCreate(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     input_id: UUID | None = None
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _no_nul(cls, v: Any) -> Any:
+        return clean_text(v) if isinstance(v, str) else v
 
 
 class Submitted(BaseModel):
@@ -143,6 +154,11 @@ class AnswerRequest(BaseModel):
 
 class InterpretRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _no_nul(cls, v: Any) -> Any:
+        return clean_text(v) if isinstance(v, str) else v
 
 
 class InterpretOut(BaseModel):

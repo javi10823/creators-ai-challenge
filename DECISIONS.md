@@ -81,6 +81,9 @@ Judgment over decoration: the brief asks for polish, not visual perfection, so t
 - **Designed visual pass, applied as a style layer.** Boards in `docs/design/` (10 screens, `.dc.html`) were reviewed by Fable (4 rounds) and OpenAI (2 rounds, `docs/audits/openai-design-review-r1.md` and `-r2.md`); both ended at "approve with changes" with no HIGH left, and the owner approved. It was applied only to `index.css`, fonts and a few labels, with no logic changes: serif headings and totals, 44px targets, 3:1 input borders. The brand view says "declined" where the creator view says "spam" (internal triage). Known gaps not mocked or built: an "after the close" follow-up flow, extra form-validation states, a fluid phone layout beyond the existing breakpoints.
 - Content brief for the visual pass: `docs/DESIGN-BRIEF.md`.
 
+## 10h. Tuning against the real model
+`scripts/eval_real.py` plays 11 adversarial brand scenarios against the real API and checks money, rule and leak invariants from the stored data (log and findings in `docs/EVALS.md`). It found one crash (a NUL character from the model, now stripped at both edges) and one quality problem (the writer accepted amounts while only asking, so the guard fell back to the safe template; fixed in the prompts, guard left strict on purpose). Only one model configuration was measured, so there is no comparison table.
+
 ## 11. Money
 - `Decimal` end to end, `NUMERIC(12,2)` in the DB, text (`"1200.00"`) in the API and in model tool payloads. Rounding is `ROUND_HALF_UP`, applied once per money line; the total is the sum of the displayed lines, so it always adds up.
 - **Content fee** = what the brand and agent agree for the deliverables. The rate card gives the range: list (opening, not a ceiling) down to the floor (sum of per-deliverable floors, quantities included).

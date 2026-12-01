@@ -220,6 +220,11 @@ docker compose exec db psql -U talent -c "select name, kind, duration_ms, left(o
 - Se aplicó solo como capa de estilo: `frontend/src/index.css` (colores, tipografías Fraunces e Inter, botones de 44px, bordes con contraste), `index.html` (fuentes) y dos etiquetas: `brandStatusLabel` (la marca ve "declined" donde el creador ve "spam") y `languageName` (es → Spanish). Si te piden cambiar un color o un tamaño, es `index.css`.
 - Quedó afuera a propósito: flujo de "después del cierre", más estados de validación y un celular totalmente fluido.
 
+### Bloque 6: afinado con el modelo real (en curso)
+- `scripts/eval_real.py` juega 11 escenarios difíciles contra el modelo real (marca que ofrece de menos, inyección de prompt, "aceptamos pero con 120 días de ads gratis", exclusividad de 180 días, net 60, categoría bloqueada, spam) y chequea con los datos guardados que nunca haya una oferta bajo el piso, términos fuera de reglas ni filtración del piso. El detalle y los hallazgos están en `docs/EVALS.md`.
+- Resultado: 10 de 11 pasan; ninguna invariante de plata falló. Hallazgos: un caracter NUL del modelo rompía Postgres (arreglado en `app/textutil.py`) y el redactor aceptaba montos mientras solo preguntaba (el guard lo frenaba y salía la plantilla segura; se corrigió en `prompts.py`).
+- Para tocar el comportamiento del agente: `app/agent/prompts.py`. Para tocar qué se bloquea: `app/agent/guard.py`.
+
 ## 9. Cómo correrlo
 
 ```bash
