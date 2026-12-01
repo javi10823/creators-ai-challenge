@@ -142,6 +142,25 @@ El modelo no hace cuentas: propone un `content_fee` y el código calcula recargo
 - No revela piso ni reglas. Cierra cuando hay acuerdo, sin seguir pidiendo.
 - Canje: primero intenta convertirlo en pago; si insisten, escala.
 
+## 4.2 Observabilidad (se construye con el grafo, no al final)
+
+Objetivo: ver qué pasó en cada nodo y cada decisión, medir qué hace el agente y poder contestar "¿por qué hizo esto?" (regla 5.1 incluida).
+
+**Qué se registra** (tabla `agent_events`, una fila por paso): `run_id` (una corrida del grafo = un mensaje procesado), `conversation_id`, `input_id`, orden, `kind` (`node` | `llm` | `tool` | `decision` | `guard` | `commit`), nombre, entrada y salida (JSON, recortadas y sin secretos), inicio, duración en ms, modelo, tokens de entrada y salida, costo estimado, error.
+
+**Quién escribe:**
+- Un *callback handler* de LangChain/LangGraph captura nodos, llamadas al modelo (con tokens) y herramientas sin tocar la lógica.
+- Los pasos de dominio emiten eventos explícitos: el veredicto de `authorize()` (violaciones, aprobación usada, por qué rechazó), el resultado del guard (qué afirmaciones extrajo el verificador y cuál no coincidió), el resultado de `commit_offer` / `commit_agreement`.
+- **Se escribe en su propia transacción**: una oferta rechazada hace rollback del dominio, pero su traza tiene que quedar (es justo la que importa).
+- Si falla el registro, el agente sigue: la observabilidad nunca rompe una negociación.
+
+**Dónde se ve:**
+1. **Inspector** (pantalla propia, separada del chat de la marca porque la traza contiene pisos y reglas internas): línea de tiempo de una conversación, con cada paso, su duración y sus tokens; se expande el detalle en JSON; las decisiones de autorización y del guard se destacan; filtro por conversación y por corrida.
+2. **Métricas por conversación y agregadas**: latencia por mensaje, tokens y costo, cuántas llamadas a herramientas, cuántas veces el guard reescribió o cayó a plantilla, cuántas escalaciones, cuántos rechazos de `commit_offer`, cuántas veces cerró y a cuánto vs. la primera oferta. Es la evidencia para `docs/EVALS.md` y para comparar modelos en el bloque 6.
+3. **LangSmith, opcional**: se activa solo con `LANGSMITH_TRACING=true` y `LANGSMITH_API_KEY`; apagado por defecto.
+
+**Privacidad:** los datos son sintéticos, pero las claves nunca se registran, el contenido se recorta y el Inspector queda detrás del mismo login de la demo.
+
 ## 5. El creador en el loop
 
 - La escalación muestra: la cita de la marca, la **propuesta exacta** del agente, por qué escala (violaciones en lenguaje humano) y el número con y sin la excepción.
@@ -166,7 +185,7 @@ Orden determinístico, con el porqué visible: (1) espera decisión del creador;
 ## 8. API y streaming
 
 - Login único: cookie de sesión firmada httpOnly; credenciales por env; protege API y streams.
-- `GET /creators`, `GET/PUT /creators/{id}/profile`, `GET /creators/{id}/inbox`, `POST /conversations`, `GET /conversations/{id}`, `POST /conversations/{id}/messages` (SSE), `GET /creators/{id}/escalations`, `POST /escalations/{id}/interpret`, `POST /escalations/{id}/answer`, `GET /creators/{id}/agreements`.
+- `GET /creators`, `GET/PUT /creators/{id}/profile`, `GET /creators/{id}/inbox`, `POST /conversations`, `GET /conversations/{id}`, `POST /conversations/{id}/messages` (SSE), `GET /creators/{id}/escalations`, `POST /escalations/{id}/interpret`, `POST /escalations/{id}/answer`, `GET /creators/{id}/agreements`, `GET /conversations/{id}/trace` (eventos del Inspector) y `GET /metrics` (agregados).
 - Modelos Pydantic de request y response separados. Dos proyecciones del deal sheet: **pública** (vista marca, sin pisos ni propuestas internas) y **del creador**. Errores `{code, message, details}`.
 - **Streaming**: eventos `status` (entendiendo → cotizando → redactando), `deal_sheet`, `message_delta`, `offer_card`, `done`, `error`. El texto se **valida y registra antes de emitirse**, y después se transmite de forma progresiva. Un compromiso transmitido no se puede retractar; se documenta el costo (un par de segundos sin texto, con los pasos en vivo).
 - Corte de conexión: el trabajo sigue en el servidor; el cliente recupera con `GET /conversations/{id}`; reenviar el mismo id de mensaje no duplica el turno.
@@ -200,9 +219,9 @@ Orden determinístico, con el porqué visible: (1) espera decisión del creador;
 |---|---|---|
 | 1 | Repo, compose, datos, seed | `docker compose up` muestra los dos creadores |
 | 2 | Motor: términos, pricing, policy, commit | Tests 1 y 2 en verde |
-| 3 | Grafo, herramientas, checkpointer, escalación y reanudación | Test de caídas en verde |
+| 3 | Grafo, herramientas, checkpointer, escalación y reanudación, **y la traza `agent_events`** | Test de caídas en verde; cada nodo, herramienta y decisión deja un evento |
 | 4 | API + SSE + login + **deploy** con un chat mínimo | En la URL pública: negociar → escalar → reiniciar el servicio → responder → cerrar |
-| 5 | Front completo: marca, inbox, deal sheet, creador | Recorrido completo, con loading/error/empty diseñados |
+| 5 | Front completo: marca, inbox, deal sheet, creador, **Inspector** | Recorrido completo, con loading/error/empty diseñados; se ve la línea de tiempo de una conversación real |
 | 6 | Escenarios, comparación de modelo, refinamiento a mano | Invariantes en verde; bitácora escrita |
 | 7 | README, DECISIONS, checklist de entrega, repaso con Javi, auditoría OpenAI del código | Javi explica cada decisión y hace un cambio en vivo |
 

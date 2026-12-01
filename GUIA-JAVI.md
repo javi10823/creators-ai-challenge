@@ -76,6 +76,15 @@ Cada una tiene una respuesta corta para decir en voz alta.
 15. **Una aprobación sale de la propuesta guardada, no de lo que mande quien llama.** Es de un solo uso y se ata al hash.
 16. **Orden de locks fijo (creador, conversación, escalación) y relectura después de cada lock.** Evita deadlocks y datos viejos.
 
+## 5b. Observabilidad del agente
+
+Para ver qué hizo el agente en cada paso hay dos capas:
+- **Traza propia** (tabla `agent_events`): una fila por nodo, llamada al modelo, herramienta y decisión, con duración, tokens y el veredicto de `authorize()` y del guard. Se escribe en una transacción aparte para que una oferta rechazada deje igual su rastro.
+- **Inspector** (pantalla en la app, bloque 5): línea de tiempo por conversación, detalle en JSON y métricas agregadas (latencia, tokens, costo, escalaciones, rechazos, veces que cayó a plantilla). Es la evidencia de "cuántos casos probé y qué cambié" y sirve para comparar modelos.
+- **LangSmith** queda opcional y apagado; se activa con dos variables de entorno.
+
+Se construye junto con el grafo (bloque 3), no al final, porque agregarla después obliga a tocar cada nodo.
+
 ## 6. Cómo se audita (para contarlo)
 
 El plan pasó por **tres rondas con OpenAI**: la primera lo rechazó (15 hallazgos, cuatro bloqueantes), la segunda lo rechazó por un punto (la prosa libre podía prometer cosas sin números), la tercera lo aprobó con cambios. Todo está en `docs/audits/`. Es buena evidencia de proceso: "la IA razona, el código valida, el humano autoriza" se aplicó también a cómo se construyó.

@@ -18,6 +18,15 @@ Brief §5.1: the agent must never accept or close a deal that breaks the creator
 - **Lock order is always creator, then conversation, then escalation.** `lock_conversation` does the first two. After taking a lock, read with `populate_existing` (see `FRESH` in `services/profile.py`): SQLAlchemy's identity map can otherwise hand back stale rows.
 - Categories are matched through `domain/categories.py` (closed vocabulary + aliases). An unknown category **fails closed** (needs approval). Never compare category strings directly.
 
+## Observability (not optional)
+
+Every graph node, LLM call, tool call, `authorize()` verdict, guard verdict and commit result writes an `agent_events` row (PLAN §4.2). Rules:
+- Write events in **their own transaction**, so a rejected commit (which rolls back the domain write) still leaves its trace.
+- A tracing failure must never break a negotiation: catch, log, continue.
+- Never log secrets; truncate large payloads.
+- The Inspector shows floors and internal rules: keep it out of the brand's chat view.
+- When you add a node, tool or decision point, emit its event in the same change.
+
 ## Source of truth
 
 - **Domain tables are the truth.** The LangGraph checkpoint holds only control flow (phase, pending escalation id, `last_processed_seq`). Each graph run starts with `load_context` from the tables.
@@ -39,7 +48,7 @@ backend/app/
   seed.py          idempotent seed (never overwrites edited profiles)
   domain/          pure logic, no I/O: profile, terms, categories, pricing, policy, authorize, compare
   services/        transactional code: commit (offers/agreements), approvals, profile, conversations
-  agent/           LangGraph graph, tools, prompts, guard
+  agent/           LangGraph graph, tools, prompts, guard, tracing (agent_events)
   api/             FastAPI routers
 backend/migrations/  Alembic (checkpointer tables are created by its own setup())
 frontend/          Vite + React 18 + TypeScript + TanStack Query
