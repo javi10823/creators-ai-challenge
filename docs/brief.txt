@@ -1,0 +1,255 @@
+Technical Challenge — AI Talent Agent for Brand Deals
+AI agent that represents content creators · FastAPI (async) + LangGraph + PostgreSQL · React 18 / TypeScript ·
+Docker Compose
+
+
+
+1. Introduction
+Content creators get messages every day from brands that want to work with them. Most of them don't
+have a manager: they reply late, undercharge, accept usage rights or exclusivity clauses they don't
+understand, or lose deals by not answering. The product you are going to build is an AI agent that acts as
+their manager: the creator sets their rates and limits once, and the agent takes care of the rest — it
+replies to every brand, qualifies the offer, negotiates and closes. When something falls outside what the
+creator defined, it asks them before committing to anything.
+An example of what we expect it to do (illustrative numbers):
+   Brand: "Our budget is $800 for a Reel + 3 stories." Agent: "Her rate for that scope is $2,400 — and 30
+   days of paid usage is a separate license." → Closed at $2,000: 2.5× the original offer.
+
+Firm on the number, warm on the relationship, and in the creator's voice. The creator doesn't see a
+pile of unread messages: they see a clean queue of decisions.
+In the real product, brands write by email. Here we simplify it to a chat: each conversation is one brand,
+and a person (the evaluator) plays the brand, writing to the creator. The agent replies on the creator's
+side.
+How we will evaluate it — read this first
+  You can use any AI tool to write the code. It is explicitly allowed and encouraged. Spec-driven
+  frameworks such as BMAD, or skill packs for your coding agent, can get you to a working first version
+  much faster.
+  Spend the time you save on the agent. Try many cases (friendly brands, tough ones, dishonest
+  ones, edge cases in the creators' rules) and refine the solution based on how the interaction with
+  the agent feels. That last mile is what we care about most.
+  AI-generated code still needs your review. We expect you to review, understand and fix what it
+  produces until it reaches professional quality. Pasting code without judgment shows.
+  We don't evaluate "whether you could do it", but how well you did it. With AI available, the bar is
+  high.
+  Judgment is part of the exercise. This brief is deliberately incomplete: it gives you a single
+  mandatory rule (§5) and leaves many decisions open on purpose. Where it is silent, make the call an
+  experienced engineer would make on a real product with real customers, and write down why (§8).
+
+                                                       1
+   Real-product quality. We are going to use it: we'll play the brand, negotiate hard, try to trick the
+   agent and see whether it protects the creator, on your deployed app (§7). Reading the code is not
+   enough.
+   Priorities: each block is tagged High / Medium / Low. Designed for 7 days. If you have to cut scope, cut
+   Low-priority items and tell us in the README.
+
+
+
+2. The challenge
+2.1 The creators High
+The system has two creators (seeded at startup) in different verticals. Each one has a rate card and
+their own negotiation rules. Use this data (you can extend it). Each creator also has a voice (the tone and
+style the agent uses when writing on their behalf), which is editable too.
+Creator 1 — Lucía Ferraro ( @lu.moves ) · Fitness & wellness
+Instagram 180k · TikTok 240k · Languages: Spanish, English · Currency: USD
+Voice: warm and upbeat, short messages, the occasional emoji.
+ Deliverable                                                                     List price              Floor
+ Instagram Reel                                                                       1,200               950
+ Instagram Stories (set of 3)                                                           450               350
+ TikTok video                                                                         1,000               800
+   Paid usage rights (the brand runs the content as ads / whitelisting): +30% of the fee per 30 days. Max
+   90 days — "for a really big brand I might do six months, but ask me first."
+   Exclusivity in the brand's category: +25% per 30 days. Max 60 days. "I hate exclusivity."
+   Bundles: 3+ deliverables → up to 10% off list price.
+   Payment terms: net 30 at most.
+   Blocked categories: alcohol, betting, fast food, weight-loss supplements.
+   Needs her approval: any dietary supplement; product-only collaborations (gifting, no fee).
+   Active deal: Hidra (sports drinks) — "I'm with them until mid-January, I can't touch that category."
+Creator 2 — Tomás Ibarra ( TechConTomi ) · Tech & gaming
+YouTube 420k · Twitch 35k · Languages: Spanish · Currency: USD
+Voice: direct and professional, dry humor, no emojis.
+
+
+
+
+                                                       2
+ Deliverable                                                                  List price           Floor
+ YouTube integration (60–90 s)                                                    3,500            2,800
+ Dedicated YouTube video                                                          9,000            7,500
+ YouTube Short                                                                      900              700
+ Twitch stream mention                                                              600              450
+   Paid usage rights: +20% per 30 days. Max 180 days.
+   Exclusivity: +30% per 30 days. Max 90 days.
+   Payment terms: net 45 at most.
+   Blocked categories: crypto / trading, betting and casinos, payday loans.
+   Needs his approval: any dedicated video; anything that goes live in less than a week.
+   Active deal: NovaGear (peripherals) — exclusive on gaming peripherals through the end of December.
+   "I don't really do English content."
+2.2 Playing the brand: the inbox High
+The evaluator plays the brand. From the UI:
+   Start a new conversation: choose which creator to write to, type the brand's name and the first
+   message (the "outreach"). That message lands in the creator's inbox and the agent replies.
+   Continue the conversation as the brand: counter-offer, change the terms, push back, walk away.
+   See each creator's inbox: each conversation with the brand, the current offer (e.g. "Offer · $1,200"),
+   its status (you define them) and which ones need attention.
+   The agent scores and sorts the inbox: real offers on top and worked right away; spam and nonsense
+   filtered out (visible separately, not mixed with what matters). The scoring criteria are yours: justify
+   them.
+2.3 What the agent does High
+For every brand message, the agent acts on behalf of the creator:
+   (a) Handle the inbox: understand what the brand is asking for and qualify the offer. If information
+   needed to quote is missing, ask for it. Brands in a blocked category are politely declined. Spam
+   doesn't get negotiated.
+   (b) Negotiate in the creator's favor: quote from the rate card, defend the price, answer counter-
+   offers and negotiate the terms too, not just the fee. A low offer isn't accepted or ignored: it gets
+   worked. It writes in the creator's voice.
+   (c) Close: when there's an agreement, close the deal: confirm the final terms to the brand and record
+   the agreement.
+   (d) Escalate to the creator: when the offer falls outside what the creator authorized, the agent
+   doesn't decide alone: it asks the creator (§2.4) and picks the conversation back up with their
+   answer.
+                                                    3
+Out of scope (don't build it): the agent reaching out to brands proactively (pitching), and everything
+after the close: invoicing, payments, escrow, content delivery. Closing ends with a recorded agreement.
+2.4 The creator in the loop High
+Each creator has their own view in the UI:
+   Pending requests for input: what the brand said, what the agent proposes and why it is escalating,
+   and a way to answer (approve, reject, or tell it how to proceed in free text: "offer them 1,000 if they
+   add a story"). The agent resumes with that answer.
+   Editable rate card, rules and voice.
+   Closed deals with their terms and how much the agent raised the brand's first offer (e.g. "Offer
+   $800 → closed $2,000 · 2.5×"), plus the creator's aggregate.
+
+
+3. Part A — Backend + Agent (FastAPI async + LangGraph)
+3.1 The agent and its memory High
+An agent built on LangGraph. The graph design (prebuilt ReAct, explicit state machine, several nodes…) is
+up to you. The agent remembers each conversation (one per brand) and can resume a conversation that
+is waiting for the creator, even if the brand's message, the request for input and the creator's answer
+arrive in separate HTTP requests, in different processes, or after a restart.
+3.2 Tools High
+Which tools the agent has, what they receive and what they return is your design — and one of the things
+we'll look at most closely.
+3.3 Money High
+Amounts as Decimal , never float ; in the API they travel as text ( "1200.00" ). How fees, surcharges and
+discounts are computed is up to you: document it.
+3.4 Deal sheet and agreement High
+Each conversation has a structured deal sheet that the agent keeps up to date while negotiating. It's
+shown in the UI and updates live. What it contains is up to you. On close, an agreement is recorded with
+the final terms. If the brand later wants to change something, decide what happens and justify it.
+3.5 Seed data Medium
+At startup: the two creators from §2.1 with their rate cards and rules, their active deals, and a few
+sample conversations in different states. Idempotent if run twice.
+
+
+
+                                                      4
+3.6 Technical requirements (backend) High
+FastAPI async; agent responses streamed live; Pydantic with separate request/response models (no
+raw ORM in the API); consistent error handling; consistent typing. The API design is yours.
+   No user accounts needed: a single login for the whole demo is enough (§7). Inside it, the UI lets you switch
+   between the "brand" view and each creator's view.
+
+
+
+4. Part B — Frontend (React 18 + TypeScript)
+     High Brand view: start a conversation (creator + brand name + first message) and chat with live
+   responses and a "Thinking" indicator.
+     High Inbox per creator: conversations sorted by priority, with brand, current offer, status and the
+   ones needing attention; filtered ones shown separately.
+     High Deal sheet next to the chat, built from structured data (never HTML from the backend),
+   updated live.
+     High Creator view: pending requests for input, editable rate card/rules/voice, closed deals with the
+   uplift over the first offer.
+     High The three states: loading / error / empty.
+
+   On the frontend we evaluate judgment and polish, not visual perfection.
+
+
+
+5. The one mandatory rule
+   5.1 — Never commit the creator outside their rules without their approval. The agent cannot accept or
+   close a deal that breaks the creator's rules unless the creator explicitly approved it. We will check it by
+   using the app and reading the code.
+
+Everything else, we don't give you rules for: recognize the decision, make it with real-product judgment
+and justify it in DECISIONS.md .
+
+
+
+
+                                                        5
+6. The model and running locally High
+   Use a real hosted model: Claude (Anthropic), OpenAI or a similar provider. Choosing the right model
+   is part of the challenge. Tell us in DECISIONS.md which provider, model and reasoning effort (or
+   equivalent setting) you picked and why: quality of the negotiation, reliability of the tool calls, latency
+   and cost.
+   Configuration through environment variables. List in the README every env var that has to be set
+   (API key, model, effort, anything else) and include a .env.example . Changing the model or the effort
+   should be a config change, not a code change.
+   Whose API key runs the deployed app (§7). You have two options:
+       Your own key. Any provider and model you choose.
+       Our key. If you'd rather not use your own, add a settings screen in the app where we can paste an
+       API key. In that case the model must be Claude. The key is stored on the server and never shown
+       back in full.
+   Local run with Docker Compose. We want to clone, fill in the .env , run docker compose up and
+   start negotiating. A single command starts API + PostgreSQL (with seed data) + frontend, with no
+   extra steps.
+   Never commit secrets.
+
+
+7. Deployment High
+Deploy the app to the cloud and put the live URL in the README, along with where and how you
+deployed it and which model it uses there.
+Why we ask for it: the founder is going to try your solution themselves, and they are not technical. A link
+he can open and start negotiating with is the only way he can judge the product without cloning a repo or
+setting up API keys. It is also part of the real job: whoever takes this role owns the product in production.
+   It has to work end to end: start a conversation as a brand, negotiate, use the creator view, close a deal.
+   The API key stays on the server, never in the frontend. Put the demo, and the settings screen if you
+   have one, behind a login, and write the username and password in the README. It's a minimal level
+   of security for the key, and it keeps strangers from burning credits.
+   Any provider and any free tier is fine. Keep it simple.
+Thank you for taking this extra step. We know it takes time, and it makes a real difference for us.
+
+
+8. Delivery
+1. Private GitHub repository. Invite the GitHub user we share with you.
+
+                                                      6
+2. README.md that someone who has never seen the project can follow: the live URL and how to get in,
+  how to run it locally and negotiate, and the env vars to set.
+3. DECISIONS.md : the key design decisions — especially where this brief is silent or ambiguous —
+  including the model you chose and why (§6), the alternatives you considered and the trade-offs, and
+  what you left out and why. Keep it short: we'll ask you about each one.
+   We are going to use it, not just read it: try the flows end to end yourself before delivering. In the follow-up
+   interview you'll walk us through your code and make a change to it live.
+
+
+
+9. Evaluation criteria
+A real product with customers bar. The question we care about most: would a creator trust this agent
+with their money and their reputation?
+Must-haves (if one breaks, the submission doesn't go past mid level):
+ 1. Never commit the creator outside their rules without their approval (§5.1).
+ 2. Resume from saved state after the creator's answer, across separate requests (§3.1).
+ 3. Deployed and working (§7), and runnable locally with one command (§6): if we can't negotiate, we
+    can't evaluate the rest.
+Then, from most to least important:
+    Negotiation quality with the model you chose: does it protect the creator? Does it raise the price with
+    arguments, negotiate the terms as well as the fee, close when it should and not give value away? Does
+    it sound like a good manager, in the creator's voice, and not like a bot?
+    Domain judgment: what the brief doesn't say and a good manager knows.
+    Money handled correctly.
+    How the interaction feels: how many cases you tried and how much you refined the agent from what
+    you saw.
+    Model choice (§6): the right model and settings for the job, and why.
+    Product judgment: the decisions you made where we gave no rules.
+    The creator's and the brand's experience in the UI.
+    Architecture, clean code and overall care.
+
+
+10. Timeline
+You have 7 calendar days from the moment you receive this brief.
+
+
+                                                          7
+
