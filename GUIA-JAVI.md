@@ -81,7 +81,9 @@ Cada una tiene una respuesta corta para decir en voz alta.
 Para ver qué hizo el agente en cada paso hay dos capas:
 - **Traza propia** (tabla `agent_events`): una fila por nodo, llamada al modelo, herramienta y decisión, con duración, tokens y el veredicto de `authorize()` y del guard. Se escribe en una transacción aparte para que una oferta rechazada deje igual su rastro.
 - **Inspector** (pantalla en la app, bloque 5): línea de tiempo por conversación, detalle en JSON y métricas agregadas (latencia, tokens, costo, escalaciones, rechazos, veces que cayó a plantilla). Es la evidencia de "cuántos casos probé y qué cambié" y sirve para comparar modelos.
-- **LangSmith** queda opcional y apagado; se activa con dos variables de entorno.
+- **LangSmith**: aprobado por vos. Ya está cableado por variables de entorno y apagado hasta que pongas la clave (ver abajo). Convive con la traza propia: LangSmith muestra el árbol de llamadas al modelo; la traza propia y el Inspector muestran las decisiones de dominio (`authorize`, guard, commit), que LangSmith no conoce.
+
+**Lo que tenés que hacer vos** (no puedo crear la cuenta por vos): entrá a smith.langchain.com, creá una cuenta gratis, andá a Settings → API keys, generá una clave y pegala en `.env` como `LANGSMITH_API_KEY=...` con `LANGSMITH_TRACING=true`. En el deploy va igual, como variable de entorno del servidor. Mientras no lo hagas, el agente funciona igual con la traza propia.
 
 Se construye junto con el grafo (bloque 3), no al final, porque agregarla después obliga a tocar cada nodo.
 

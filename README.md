@@ -42,6 +42,7 @@ All configuration is environment-based. Changing model or effort is a config cha
 | `AUTH_USERNAME` / `AUTH_PASSWORD` | yes in prod | `demo` / `change-me` | The single demo login. |
 | `SESSION_SECRET` | yes in prod | dev value | Signs the session cookie. |
 | `MAX_MESSAGES_PER_HOUR` | no | `120` | Cost guard for the whole demo. |
+| `LANGSMITH_TRACING` / `LANGSMITH_API_KEY` / `LANGSMITH_PROJECT` | no | `false` / — / `talent-agent` | Optional LangSmith tracing of every graph run. The app also keeps its own trace (the in-app Inspector) regardless. |
 | `TODAY_OVERRIDE` | no | empty | Pin today's date for deterministic date rules (tests). |
 | `DATABASE_URL` | set by Compose | `…@db:5432/talent` | Only set it when running outside Docker. |
 
