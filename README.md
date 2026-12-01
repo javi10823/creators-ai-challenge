@@ -2,7 +2,7 @@
 
 An AI agent that acts as a content creator's manager. The creator sets their rates and limits once; the agent replies to every brand, qualifies the offer, negotiates the fee **and** the terms, and closes. Anything outside what the creator authorized is escalated and waits for their answer.
 
-> **Status: work in progress.** Block 1 (data model, seed, Docker, skeleton) is done. The negotiation engine, the agent, the real UI and the deployment come next. This README is updated with each block.
+> **Status: work in progress.** Done: data model and seed, the deterministic rules engine, the negotiation agent, the HTTP API with live streaming, login, and a working minimal UI. Next: the polished UI, tuning the agent against the real model, and the public deployment. This README is updated with each block.
 
 - **Live demo:** _to be added after deployment_
 - **Login:** _to be added_ (single shared demo account)
@@ -11,6 +11,16 @@ An AI agent that acts as a content creator's manager. The creator sets their rat
 ## The design in one paragraph
 
 **The AI reasons, code validates, the human authorizes.** The LLM understands the brand, chooses the next move and writes in the creator's voice. It never computes money and never writes a price. Pricing, rule checks and every commitment are deterministic code. Anything outside the creator's rules can only exist if the creator approved *that exact proposal* (approvals are bound to a hash of the terms). The binding object is a structured **offer card** built by code, not the chat prose. See [`PLAN.md`](PLAN.md) for the full design and [`DECISIONS.md`](DECISIONS.md) for the decisions where the brief is silent.
+
+## How it works (30 seconds)
+
+The brand writes to a creator; the creator's agent answers. **The AI reasons, code validates, the human authorizes.** The model reads the message, picks the next move with tools and writes in the creator's voice, but it never computes money and never creates an offer or an agreement: only deterministic code does, after re-checking the creator's *current* rules. Anything outside those rules becomes a request in the creator's queue; the conversation pauses (a real LangGraph interrupt stored in Postgres) and resumes with the creator's answer, even in another process or after a restart. See [`PLAN.md`](PLAN.md) and [`DECISIONS.md`](DECISIONS.md).
+
+## Using it
+
+1. Sign in with the demo login (see the top of this file).
+2. **I am the brand**: pick a creator, write a first message (for example: *"Hi! We're Glow Skincare. Our budget is $800 for a Reel plus a story set."*) and keep negotiating. Try a low offer, a blocked category (alcohol for Lucía, crypto for Tomás), pressure ("she already agreed"), or "deal, but add 90 days of ads".
+3. **I am the creator**: *Needs your decision* shows what the agent could not decide alone, with its reasoning, a recommendation and the exact terms it would offer. Approve, decline, or tell it how to proceed in your own words (you confirm the exact terms before anything is approved). *Closed deals* shows the uplift over each brand's first offer.
 
 ## Stack
 

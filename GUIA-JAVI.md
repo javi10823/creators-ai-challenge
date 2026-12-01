@@ -2,7 +2,7 @@
 
 Documento para vos, en español: qué se construyó, por qué, y cómo defenderlo en la llamada. Se actualiza con cada bloque. La versión técnica de referencia es `PLAN.md`; las decisiones para los evaluadores van en `DECISIONS.md` (inglés).
 
-Estado: **bloques 1, 2 y 3 de 7 terminados** (ver §8). Lo que **no** se probó todavía: el agente contra Claude de verdad (no hay API key en este entorno); eso es el bloque 6 y lo hacés vos con tu clave.
+Estado: **bloques 1 a 4 de 7 terminados**, salvo el deploy en la nube, que lo hacés vos (ver §8 y `DEPLOY.md`). Lo que **no** se probó todavía: el agente contra Claude de verdad (no hay API key en este entorno); eso es el bloque 6 y lo hacés vos con tu clave.
 
 ---
 
@@ -108,7 +108,7 @@ Pitching y todo lo posterior al cierre (lo excluye el brief). Enmiendas a acuerd
 | 1 | Repo, compose, modelo de datos, migración, seed | **Hecho** |
 | 2 | Motor: términos, pricing, policy, commit + tests | **Hecho y revisado por Opus** |
 | 3 | Grafo, herramientas, checkpointer, escalación y reanudación, traza | **Hecho y revisado por Opus** (falta probar con Claude real) |
-| 4 | API + SSE + login + primer deploy | Pendiente |
+| 4 | API + SSE + login + UI mínima + material de deploy | **Hecho** (falta el deploy real: lo hacés vos) |
 | 5 | Frontend completo | Pendiente |
 | 6 | Escenarios, comparación de modelo, refinamiento a mano | Pendiente |
 | 7 | README, DECISIONS, checklist, repaso con vos, auditoría final | Pendiente |
@@ -183,6 +183,23 @@ docker compose exec db psql -U talent -c "select name, kind, duration_ms, left(o
 - Más: tras el cierre, un "gracias" ya no molesta al creador; una respuesta del creador con algo privado ("mi piso es 300") no se reenvía a la marca; los inputs fallidos se reintentan; los nombres de otras marcas (Hidra) nunca se mencionan.
 
 **Límites que conviene que sepas**: el verificador es un modelo y puede no ver una promesa (riesgo declarado); una oferta por turno; después de aprobar una excepción, un contraoferta de la marca necesita una escalación nueva (la aprobación es de términos exactos).
+
+### Bloque 4: API, login y primer deploy
+
+**Qué hay:**
+- **Login único** (cookie firmada, credenciales por variable de entorno, 5 intentos por minuto). Protege tus créditos del modelo.
+- **API completa** con modelos de entrada y salida separados, errores con una sola forma `{code, message, details}` y dinero siempre como texto: crear conversación, mandar mensaje, ver la conversación, bandeja del creador (ordenada y con "filtrados" aparte), pedidos pendientes, responder (aprobar / rechazar / texto libre que el creador confirma), acuerdos con el uplift, editar perfil (versionado), traza y métricas.
+- **Streaming en vivo (SSE)**: la marca ve los pasos ("Reading your message", "Pricing the scope", "Double-checking the reply"), después la respuesta frase por frase y la tarjeta. Si se cierra el navegador, el agente **sigue trabajando**; al volver, se recupera todo desde la base.
+- **UI mínima pero completa**: login, vista de la marca (chat con indicador de "pensando"), vista del creador (pedidos, bandeja, deals cerrados). El diseño y el pulido son del bloque 5.
+- **Deploy listo**: `Dockerfile`, `railway.json`, `DEPLOY.md` (paso a paso) y `scripts/smoke.py`, que prueba una URL pública de punta a punta y comprueba que el proxy no bufferee el stream.
+
+**Verificado:** 282 tests en verde; mutantes sobre auth, límites y vistas (todos atrapados); Docker arranca; y **lo vi en el navegador**: login, bandeja, pedido pendiente real, y una negociación completa hasta "Deal closed at $1,650.00 · 2.06×". Al verlo apareció un bug que ningún test había visto (pantalla en blanco por un efecto de React): ya está arreglado.
+
+**Lo que NO pude hacer y te toca a vos:**
+1. Crear el repo privado en GitHub e invitar a `frossi85@gmail.com` (te dejo el comando en `DEPLOY.md`; no lo ejecuté porque es publicar algo en tu cuenta).
+2. Crear la cuenta del proveedor (Railway recomendado), cargar las variables y generar el dominio.
+3. Correr `scripts/smoke.py` contra la URL y completar README (URL, usuario, contraseña, modelo).
+4. Poner tu `ANTHROPIC_API_KEY`. Sin ella, la app arranca y muestra "el agente no está configurado" en vez de romperse.
 
 ## 9. Cómo correrlo
 

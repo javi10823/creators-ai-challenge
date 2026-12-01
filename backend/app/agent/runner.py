@@ -40,6 +40,7 @@ class AgentRunner:
     def __init__(
         self, deps: Deps, checkpointer: BaseCheckpointSaver, lock_pool: AsyncConnectionPool
     ):
+        self.deps = deps
         self.graph = build_graph(deps, checkpointer)
         self.lock_pool = lock_pool
 

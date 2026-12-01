@@ -7,17 +7,25 @@ creator view. Money is Decimal everywhere; it only becomes text at the API bound
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from app.domain.terms import Money
 
 
 class RateItem(BaseModel):
     key: str
     label: str
     platform: str
-    list_price: Decimal = Field(ge=0)
-    floor: Decimal = Field(ge=0)
+    list_price: Money
+    floor: Money
     # Needs the creator's approval to sell at all (e.g. Tomás: dedicated video).
     needs_approval: bool = False
+
+    @model_validator(mode="after")
+    def _floor_not_above_list(self) -> "RateItem":
+        if self.floor > self.list_price:
+            raise ValueError(f"{self.label}: the floor cannot be higher than the list price")
+        return self
 
 
 class SurchargeRule(BaseModel):

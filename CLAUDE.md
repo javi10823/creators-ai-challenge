@@ -38,6 +38,16 @@ Every graph node, LLM call, tool call, `authorize()` verdict, guard verdict and 
 - Prompt wording lives in `app/agent/prompts.py` and `tool_specs.py` (written by Fable, to be tuned against the real model in the refinement block). Keep the contracts in their docstrings.
 - Anything the model returns that becomes a number or a date is validated again in code (`draft_to_terms`, `_ground`).
 
+## API rules (block 4)
+
+- Every router except auth and health depends on `require_auth`. The trace/Inspector and metrics contain floors and internal rules: never expose them to the brand's chat view.
+- The server owns processing: endpoints store the input, start it with `tasks.ensure_running`, and the SSE stream only *follows* it. Never run the agent inside the request that submits a message.
+- Clients generate input ids; all submit endpoints are idempotent on them.
+- Errors are `ApiError(status, code, message)`; never return an ad-hoc `{"detail": ...}`.
+- API responses use the Pydantic models in `app/schemas.py` (money as text, never ORM objects). Read models live in `services/views.py`.
+- Tests: `tests/api` talk to the real app through `httpx.ASGITransport` with a scripted model. A test that starts work without waiting for it is cleaned up by the fixture; wait on the stream anyway.
+- **Look at the UI in a browser before declaring a frontend change done.** A white-screen crash (an effect returning a non-function) passed every automated check.
+
 ## Source of truth
 
 - **Domain tables are the truth.** The LangGraph checkpoint holds only control flow (phase, pending escalation id, `last_processed_seq`). Each graph run starts with `load_context` from the tables.

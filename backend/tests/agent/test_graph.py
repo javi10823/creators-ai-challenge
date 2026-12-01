@@ -470,7 +470,7 @@ async def test_acceptance_after_the_creator_raised_her_floor_escalates_instead_o
     async with session_scope() as s:
         conv = await s.get(Conversation, lucia.conversation_id)
         v, profile = await get_current_profile(s, conv.creator_id)
-        profile.rate_card[0].floor = Decimal("1800")  # her new Reel floor is above our offer
+        profile.rules.max_net_days = 15  # she now wants to be paid faster than our offer says
         await save_profile_version(s, conv.creator_id, profile, expected_version=v)
     llms.structured.script.append(
         understanding(intent="accept_clean", refers_to_current_offer=True)

@@ -59,6 +59,16 @@ Every node, model call, tool call, authorization verdict, guard verdict and comm
 ## 10e. Known limits kept on purpose
 `non_standard` requests and the gifting flag stay on the brand's terms once raised (over-flagging is safer for the creator than silently dropping a request); one offer card per turn; after a creator approves an exception, any brand counter needs a new escalation because approvals are bound to exact terms.
 
+## 10f. HTTP API and live streaming
+- **One shared login**, a signed httpOnly cookie, credentials from the environment, attempts throttled (5/minute). It protects the model credits, as the brief asks; it is not a user system. The brand view and the creator views share it.
+- **Streaming by SSE, with the work owned by the server.** Sending a message stores it and starts the run in the background; the browser then follows `GET /api/inputs/{id}/stream`. The stream reports progress steps ("Pricing the scope", "Double-checking the reply"), then the reply a sentence at a time, then the structured deal sheet. The text is validated and recorded *before* it is streamed, so a commitment is never retracted; the cost is that tokens are not shown while being generated. If the browser disconnects the run continues; reconnecting with the last seen sequence number replays what was missed, because the state is in the database.
+- **Retries are safe.** Clients generate the input id; the same id never duplicates a message or a run. A reconcile loop (every 30 s) finishes inputs a dead process left half-done and retries failed ones a few times.
+- **Cost guard:** a cap of brand messages per hour for the whole demo (`MAX_MESSAGES_PER_HOUR`) and a token cap per turn.
+- **One error shape** `{code, message, details}` for validation errors, 401/404/409/429/503 and unexpected failures. If the API key is missing the app still starts and says so.
+- **Inbox order is deterministic and explained**: items that need the creator first; then real negotiations by estimated value, how many facts are known and hours waiting; then closed. Spam and declined-by-rule are listed separately ("Filtered"), never mixed in, each with its reason. The model only classifies; code scores.
+- **Uplift** compares a deal with the brand's first money offer, and only counts it in the overall multiple when the scope (deliverables, usage and exclusivity days) is the same; a deal where the agent also sold more scope is shown, but flagged as not comparable.
+- **Hosting:** one container (API + built frontend) and a managed Postgres, on a host that does not put the app to sleep. Steps in [`DEPLOY.md`](DEPLOY.md); `scripts/smoke.py` checks a deployment (including that the host's proxy does not buffer the stream).
+
 ## 11. Money
 - `Decimal` end to end, `NUMERIC(12,2)` in the DB, text (`"1200.00"`) in the API and in model tool payloads. Rounding is `ROUND_HALF_UP`, applied once per money line; the total is the sum of the displayed lines, so it always adds up.
 - **Content fee** = what the brand and agent agree for the deliverables. The rate card gives the range: list (opening, not a ceiling) down to the floor (sum of per-deliverable floors, quantities included).
