@@ -196,3 +196,28 @@ class Agreement(Base):
     profile_version: Mapped[int]
     approval_ids: Mapped[list[Any]]
     created_at: Mapped[datetime] = mapped_column(server_default=sa.func.now())
+
+
+class AgentEvent(Base):
+    """One step of an agent run (node, LLM call, tool call, decision, guard, commit).
+
+    Written in its own transaction (see agent/tracing.py) so a rejected commit still leaves
+    its trace. Not linked by foreign keys on purpose: tracing must never fail a write.
+    """
+
+    __tablename__ = "agent_events"
+
+    id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True, autoincrement=True)
+    run_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    input_id: Mapped[uuid.UUID | None]
+    kind: Mapped[str] = mapped_column(String(12))  # node|llm|tool|decision|guard|commit
+    name: Mapped[str] = mapped_column(String(80))
+    input: Mapped[dict[str, Any] | None]
+    output: Mapped[dict[str, Any] | None]
+    error: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(String(60))
+    tokens_in: Mapped[int | None]
+    tokens_out: Mapped[int | None]
+    duration_ms: Mapped[int | None]
+    started_at: Mapped[datetime] = mapped_column(server_default=sa.func.now())

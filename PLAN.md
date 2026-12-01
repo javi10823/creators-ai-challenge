@@ -3,6 +3,15 @@
 Challenge técnico (brief en `docs/brief.pdf`, texto en `docs/brief.txt`).
 Plan **v3.1** (01/12/2026). **Aprobado por Fable y por OpenAI** (auditoría v3: APROBADO CON CAMBIOS, ya aplicados). v1 y v2 fueron rechazados; las tres auditorías están en `docs/audits/` y §14 dice cómo se resolvió cada hallazgo.
 
+## Desvíos respecto del plan original (se actualizan a medida que se construye)
+
+- El rate card vive como JSON versionado dentro de `creator_profiles` (no hay tabla `rate_card_items`).
+- **No hay herramienta `close_deal`**: cerrar es un paso de código (nodo `close_deal`) que exige aceptación limpia de la oferta vigente (§3.4). Las herramientas del modelo son: `get_creator_profile`, `price_terms`, `check_terms`, `propose_terms`, `escalate_to_creator`, `decline`, `ask_brand`.
+- `price_terms` ya no devuelve el piso como dato externo: lo devuelve marcado `_internal` solo al modelo, y el guard impide que llegue a la marca.
+- Cada mensaje de la marca corre en su propio hilo de LangGraph; el id del hilo queda guardado en la escalación (§5).
+- Se agregó el intent `smalltalk` y el nodo `ack_closed`: tras el cierre solo un pedido real escala al creador.
+- Un "sí" del creador sobre una escalación sin términos exactos se toma como indicación, no como aprobación.
+
 ## 0. La idea en una frase
 
 **La IA razona, el código valida, el humano autoriza.** El modelo entiende a la marca, elige la jugada y escribe con la voz del creador. Los números, las reglas y todo compromiso salen de código determinístico. Lo que queda fuera de las reglas solo existe si hay un registro de aprobación, creado desde la vista del creador, sobre una propuesta exacta.

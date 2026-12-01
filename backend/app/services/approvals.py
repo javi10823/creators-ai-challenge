@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.authorize import ApprovalView
+from app.domain.authorize import ApprovalView, approvable
 from app.domain.policy import Kind, evaluate
 from app.domain.terms import Terms, terms_hash
 from app.models import Approval, Escalation
@@ -60,6 +60,10 @@ async def grant_approval(
     conv = await session.get(Conversation, esc.conversation_id)
     _, profile = await get_current_profile(session, conv.creator_id)
     commitments = await load_commitments(session, conv.creator_id)
+    if not approvable(terms, profile, commitments, today):
+        raise ApprovalError(
+            "the proposal is blocked or incomplete: there is nothing exact to approve"
+        )
     ev = evaluate(terms, profile, commitments, today)
     covers = sorted({v.code.value for v in ev.violations if v.kind == Kind.NEEDS_APPROVAL})
     approval = Approval(

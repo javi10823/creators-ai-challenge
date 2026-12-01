@@ -35,15 +35,27 @@ async def get_session() -> AsyncIterator[AsyncSession]:
         yield session
 
 
-def make_checkpointer_pool() -> AsyncConnectionPool:
+def make_checkpointer_pool(max_size: int = 20) -> AsyncConnectionPool:
     # autocommit + dict_row are required by AsyncPostgresSaver.
     return AsyncConnectionPool(
         _settings.psycopg_dsn,
         min_size=1,
-        max_size=5,
+        max_size=max_size,
         open=False,
         kwargs={"autocommit": True, "row_factory": dict_row},
     )
 
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+def make_lock_pool(max_size: int = 40) -> AsyncConnectionPool:
+    """Connections that only hold a per-conversation advisory lock while a run is in progress.
+    A separate pool from the checkpointer's, so concurrent runs can never starve each other."""
+    return AsyncConnectionPool(
+        _settings.psycopg_dsn,
+        min_size=1,
+        max_size=max_size,
+        open=False,
+        kwargs={"autocommit": True},
+    )

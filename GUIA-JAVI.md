@@ -2,7 +2,7 @@
 
 Documento para vos, en español: qué se construyó, por qué, y cómo defenderlo en la llamada. Se actualiza con cada bloque. La versión técnica de referencia es `PLAN.md`; las decisiones para los evaluadores van en `DECISIONS.md` (inglés).
 
-Estado: **bloques 1 y 2 de 7 terminados** (ver §8).
+Estado: **bloques 1, 2 y 3 de 7 terminados** (ver §8). Lo que **no** se probó todavía: el agente contra Claude de verdad (no hay API key en este entorno); eso es el bloque 6 y lo hacés vos con tu clave.
 
 ---
 
@@ -75,6 +75,10 @@ Cada una tiene una respuesta corta para decir en voz alta.
 14. **Las categorías fallan cerradas.** El brief no puede depender de que el modelo escriba el string exacto: el vocabulario y los alias viven en código, y lo que no se reconoce pide aprobación. Costo: marcas raras escalan más de lo necesario; para algo que toca plata y reputación es el lado correcto del error.
 15. **Una aprobación sale de la propuesta guardada, no de lo que mande quien llama.** Es de un solo uso y se ata al hash.
 16. **Orden de locks fijo (creador, conversación, escalación) y relectura después de cada lock.** Evita deadlocks y datos viejos.
+17. **Cerrar es código, no una herramienta.** El modelo clasifica un "dale", pero solo `commit_agreement` cierra, con las reglas de ese momento.
+18. **Un hilo de LangGraph por mensaje de la marca**, guardado en la escalación: la respuesta del creador reanuda ese hilo desde Postgres, aunque sea otro proceso.
+19. **El guard falla cerrado**: si el verificador cae, el borrador no sale y va una plantilla.
+20. **Todo cambio de dinero o de regla se prueba con un modelo guionado**, sin red: los tests del agente corren real el grafo, las herramientas, el guard y el commit.
 
 ## 5b. Observabilidad del agente
 
@@ -103,7 +107,7 @@ Pitching y todo lo posterior al cierre (lo excluye el brief). Enmiendas a acuerd
 |---|---|---|
 | 1 | Repo, compose, modelo de datos, migración, seed | **Hecho** |
 | 2 | Motor: términos, pricing, policy, commit + tests | **Hecho y revisado por Opus** |
-| 3 | Grafo, herramientas, checkpointer, escalación y reanudación | Pendiente |
+| 3 | Grafo, herramientas, checkpointer, escalación y reanudación, traza | **Hecho y revisado por Opus** (falta probar con Claude real) |
 | 4 | API + SSE + login + primer deploy | Pendiente |
 | 5 | Frontend completo | Pendiente |
 | 6 | Escenarios, comparación de modelo, refinamiento a mano | Pendiente |
@@ -142,6 +146,43 @@ Pitching y todo lo posterior al cierre (lo excluye el brief). Enmiendas a acuerd
 - Más: orden de locks (deadlock reproducido), piso con una línea sin precio, regalo con fee, fecha en el pasado, dinero estricto (sin floats), `Terms` inmutable, edición de perfil con versión esperada, fecha en UTC.
 
 **Todavía no hay:** agente, herramientas, login, UI de verdad.
+
+### Bloque 3, el agente (`backend/app/agent/`)
+
+**Cómo piensa un mensaje de la marca**, en lenguaje simple:
+
+1. **Entender** (modelo): ¿es una oferta, una contraoferta, un "dale", spam, se retira? Extrae los términos con su cita. Si el modelo "inventa" un presupuesto que la marca nunca escribió, el código lo descarta.
+2. **Rutear** (código): spam se filtra; categoría bloqueada o choque con un deal se rechaza con amabilidad; un "dale" limpio va a cerrar; todo lo demás se negocia.
+3. **Negociar** (modelo + herramientas): lee el perfil, pide precios al motor, y termina eligiendo **una** jugada: proponer, preguntar a la marca, rechazar, o **escalar al creador**. Si no elige ninguna, escala ("no pude decidir").
+4. **Redactar** (modelo) con la voz del creador, y el **guard** revisa el texto. Si no pasa dos veces, sale una plantilla segura.
+5. **Comprometer** (código): `commit_offer` / `commit_agreement`. Nada más puede crear una oferta o un acuerdo.
+6. **Escalar**: guarda la escalación, avisa a la marca "lo estoy consultando" y el grafo **se pausa de verdad** (`interrupt`). La respuesta del creador (otro request, otro proceso, después de un reinicio) lo reanuda desde Postgres.
+
+**Cerrar es código, no una herramienta**: el modelo no puede cerrar. Cierra solo si la marca aceptó *exactamente* la oferta vigente (un "dale, pero con anuncios" es una contraoferta), los términos siguen siendo válidos con las reglas de ese momento, y `commit_agreement` lo acepta.
+
+**Dónde ver qué hizo**: la tabla `agent_events` (una fila por nodo, llamada al modelo, herramienta, decisión, veredicto del guard y commit, con duración y tokens). El Inspector en pantalla es el bloque 5. Hoy se mira con:
+
+```bash
+docker compose exec db psql -U talent -c "select name, kind, duration_ms, left(output::text,80) from agent_events order by id desc limit 20"
+```
+
+**Conversaciones de ejemplo** que trae el seed (5 estados, generadas corriendo el grafo real con un modelo guionado, sin red): cerrada ($800 → $1.650), rechazada por categoría, spam, esperando a la marca y esperando al creador (una pausa real y reanudable).
+
+**Verificado:**
+- **260 tests en verde**, ahora incluyendo el agente de punta a punta con un modelo guionado: negociación completa, escalar → "matar el proceso" (runner, pool y checkpointer nuevos) → aprobar → ofrecer → cerrar, rechazo, texto libre del creador, mensajes mientras se espera, post-cierre, guard con borradores envenenados, verificador caído, caídas simuladas (matar el proceso después de comprometer y antes de comprometer) y reintentos.
+- **Mutantes**: rompí a propósito 30 piezas del grafo y el guard y los tests las atraparon, salvo 2 redundancias de defensa.
+- Docker: el stack arranca y el seed deja 5 conversaciones; reiniciar no duplica nada.
+
+**Qué encontró la revisión de Opus (todo arreglado, con test):**
+- Una **segunda escalación** en la misma corrida podía reutilizar el id de la primera: el creador nunca la veía y la conversación quedaba trabada. Ahora cada escalación tiene su propio id y solo se escala con términos que el creador puede realmente aprobar.
+- Aprobar una escalación **sin términos** congelaba la conversación para siempre. Ahora un "sí" sin términos se toma como indicación y se sigue negociando; y una respuesta que el grafo no puede aplicar se rechaza **antes** de reanudar, sin tocar el hilo.
+- El guard dejaba pasar como "concesión" un número que **la marca** había escrito (por ejemplo $500). Ahora lo que se concede se compara solo con la oferta autorizada; los números de la marca solo se pueden citar.
+- Un "dale" que agregaba condiciones ("dale, con 90 días de anuncios") cerraba igual. Ahora es una contraoferta.
+- Cinco conversaciones simultáneas agotaban el pool de conexiones. Ahora el lock tiene su propio pool.
+- Si el proceso moría justo al escalar, la respuesta del creador se perdía. Ahora se retoma desde el checkpoint.
+- Más: tras el cierre, un "gracias" ya no molesta al creador; una respuesta del creador con algo privado ("mi piso es 300") no se reenvía a la marca; los inputs fallidos se reintentan; los nombres de otras marcas (Hidra) nunca se mencionan.
+
+**Límites que conviene que sepas**: el verificador es un modelo y puede no ver una promesa (riesgo declarado); una oferta por turno; después de aprobar una excepción, un contraoferta de la marca necesita una escalación nueva (la aprobación es de términos exactos).
 
 ## 9. Cómo correrlo
 

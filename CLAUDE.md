@@ -27,6 +27,17 @@ Every graph node, LLM call, tool call, `authorize()` verdict, guard verdict and 
 - The Inspector shows floors and internal rules: keep it out of the brand's chat view.
 - When you add a node, tool or decision point, emit its event in the same change.
 
+## Agent rules (block 3)
+
+- **Closing is code.** The model classifies a brand message as `accept_clean`; only `services/commit.commit_agreement` closes, and only if the message states no term different from our current offer. Never add a "close" tool.
+- **Never escalate terms the creator cannot approve.** Use `domain.authorize.approvable`: blocked or incomplete terms are escalated with `proposal=None`.
+- **Validate before resuming** a paused thread (`AgentRunner._validate_answer`): an answer the graph cannot apply must be refused with the thread untouched.
+- **The guard compares what a draft GRANTS only with the authorized card.** The brand's own numbers may be quoted, never granted. Fail closed on any verifier error.
+- Two Postgres pools on purpose: the checkpointer's and the advisory-lock pool (`make_lock_pool`).
+- **Tests use `app/agent/scripted.py`** (a scripted chat model): the graph, tools, guard and commit run for real, with no network. Simulate process death with a `BaseException` raised after a commit; that leaves the input in `processing`.
+- Prompt wording lives in `app/agent/prompts.py` and `tool_specs.py` (written by Fable, to be tuned against the real model in the refinement block). Keep the contracts in their docstrings.
+- Anything the model returns that becomes a number or a date is validated again in code (`draft_to_terms`, `_ground`).
+
 ## Source of truth
 
 - **Domain tables are the truth.** The LangGraph checkpoint holds only control flow (phase, pending escalation id, `last_processed_seq`). Each graph run starts with `load_context` from the tables.

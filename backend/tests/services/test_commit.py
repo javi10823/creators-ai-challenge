@@ -71,14 +71,25 @@ async def test_offer_outside_the_rules_writes_nothing():
         assert conv.status == "negotiating"
 
 
-async def test_blocked_category_writes_nothing_even_with_an_approval():
+async def test_blocked_category_writes_nothing_even_with_a_forged_approval():
+    """grant_approval refuses blocked terms; and even a row inserted by hand does not help."""
+    from app.models import Approval
+
     async with session_scope() as s:
         conv = await new_conversation(s)
         t = lucia_terms(category="alcohol", content_fee=D("500"))  # blocked AND under the floor
-        await approve(s, conv, t)  # the creator approves every approvable thing
+        s.add(
+            Approval(
+                creator_id=conv.creator_id,
+                conversation_id=conv.id,
+                escalation_id=(await _escalation(s, conv, t)).id,
+                terms_hash=terms_hash(t),
+                covers=["blocked_category", "content_below_floor"],
+            )
+        )
+        await s.flush()
         res = await commit_offer(s, conv.id, t, "x", TODAY)
         assert not res.ok and res.authorization.blocked
-        assert not res.authorization.uncovered  # the floor was covered; the block is not
         assert (await counts(s))["offers"] == 0
 
 
@@ -343,9 +354,20 @@ async def test_two_concurrent_closes_produce_one_agreement():
         assert (await counts(s))["agreements"] == 1
 
 
-async def test_an_approval_never_lists_block_violations_as_covered():
+async def test_the_creator_cannot_be_asked_to_approve_blocked_terms():
+    from app.services.approvals import ApprovalError
+
     async with session_scope() as s:
         conv = await new_conversation(s)
         t = lucia_terms(category="alcohol", content_fee=D("500"))
-        appr = await approve(s, conv, t)
-        assert appr.covers == ["content_below_floor"]
+        with pytest.raises(ApprovalError, match="nothing exact to approve"):
+            await approve(s, conv, t)
+
+
+async def test_incomplete_terms_cannot_be_approved():
+    from app.services.approvals import ApprovalError
+
+    async with session_scope() as s:
+        conv = await new_conversation(s)
+        with pytest.raises(ApprovalError):
+            await approve(s, conv, lucia_terms(content_fee=D("900"), go_live=None))

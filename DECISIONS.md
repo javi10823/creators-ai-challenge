@@ -37,8 +37,27 @@ Rate card, rules, standard terms and voice live in one append-only versioned row
 ## 9. Streaming
 SSE read with `fetch`. Text is validated and recorded before it is streamed, so a commitment is never retracted; live progress steps are streamed meanwhile.
 
-## 10. Model _(pending, block 6)_
-Starting point: Claude Sonnet 5.5, medium effort; one small model for verification. The final choice and the comparison table go here.
+## 10. Model and settings
+Starting point (to be confirmed with measurements in the refinement block): **Claude Sonnet 5.5** at `medium` effort for understanding and negotiating, `medium` for writing in the creator's voice, and **Claude Haiku 5.5** at `low` effort as the verifier. Why: reliable tool calls and good writing at a latency and cost that suit a chat; the verifier only needs to list promises, so the small model is enough and cheap. All of it is environment configuration (`LLM_MODEL`, `LLM_EFFORT`, `LLM_WRITER_EFFORT`, `LLM_VERIFIER_MODEL`, `LLM_VERIFIER_EFFORT`).
+
+Constraints of this model family that shaped the code: forced `tool_choice` is rejected (so structured outputs use the provider's `json_schema` mode and the tool loop uses automatic tool choice, nudging once if the model forgets to act); sampling parameters are never set; thinking is left at its default; a `refusal` stop reason is treated as a normal outcome and **fails closed** (the input is marked failed, nothing is sent, and it can be retried). Server-side refusal fallbacks are not enabled: a legitimate negotiation is unlikely to be refused, and a visible failure is safer than silently switching models mid-conversation.
+
+## 10b. The agent graph
+Explicit LangGraph graph, not a generic ReAct loop: `understand → route → (spam | withdraw | decline | close | negotiate)`, `negotiate → (reply | escalate)`, `reply → guard → commit`, `escalate → await_creator (interrupt) → apply_answer`. Routing decisions that matter (blocked category, whether a close is allowed) are code; the model only classifies, chooses a move through tools, and writes.
+- **Closing is code, not a tool.** A deal closes only when the brand's message is classified as a clean acceptance of our *current* offer, the terms still authorize under the current rules, and `commit_agreement` accepts. There is no tool that lets the model close.
+- **A run per brand message, resumed by thread.** Each brand message runs in its own LangGraph thread; when it escalates, the thread id is stored on the escalation, so the creator's answer (another request, process or restart) resumes exactly that thread from the Postgres checkpoint. `await_creator` does nothing but call `interrupt()`, because LangGraph re-runs a node from its first line on resume.
+- **Durable inbox and reconciler.** Every input is stored with a client-generated id before processing; processing is serialized per conversation with a Postgres advisory lock; a reconciler re-runs inputs a dead process left half-done. Escalation ids are derived from the input id, so a replay never creates a second escalation.
+- A brand message that arrives while the creator has not answered is stored and answered with a holding message; it is understood when the run resumes.
+- If the model never chooses an action, the agent escalates ("could not decide") instead of guessing.
+
+## 10c. The guard on what is written to the brand
+Layers: fixed templates where nothing is negotiated; deterministic checks on the draft (amounts, day counts, acceptance language, internal vocabulary); a small verifier model that lists everything the draft concedes, which code compares with the authorized card; one rewrite, then a safe template. **Fail closed**: any verifier error means the draft is not sent. **Residual risk, stated plainly:** the verifier is a model and can miss a promise; that is why the binding object is the offer card and the guard is a second barrier. The creator's own words, relayed after a post-close question, are sent as written (a human authored them).
+
+## 10d. Observability
+Every node, model call, tool call, authorization verdict, guard verdict and commit result is an `agent_events` row, written in its own transaction so rejected commits still leave a trace. Optional LangSmith tracing is a pure environment switch.
+
+## 10e. Known limits kept on purpose
+`non_standard` requests and the gifting flag stay on the brand's terms once raised (over-flagging is safer for the creator than silently dropping a request); one offer card per turn; after a creator approves an exception, any brand counter needs a new escalation because approvals are bound to exact terms.
 
 ## 11. Money
 - `Decimal` end to end, `NUMERIC(12,2)` in the DB, text (`"1200.00"`) in the API and in model tool payloads. Rounding is `ROUND_HALF_UP`, applied once per money line; the total is the sum of the displayed lines, so it always adds up.

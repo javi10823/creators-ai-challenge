@@ -71,3 +71,15 @@ def authorize(
         incomplete=incomplete,
         used_approvals=sorted(used, key=str) if ok else [],
     )
+
+
+def approvable(
+    terms: Terms,
+    profile: ProfileData,
+    commitments: list[Commitment],
+    today: date,
+) -> bool:
+    """Is it meaningful to ask the creator to approve exactly these terms? Not if they hit a
+    BLOCK (she already decided) or are incomplete (nothing exact to approve)."""
+    a = authorize(terms, profile, commitments, [], today)
+    return not a.blocked and not a.incomplete and not a.need_info

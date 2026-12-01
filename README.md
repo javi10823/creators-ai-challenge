@@ -37,7 +37,9 @@ All configuration is environment-based. Changing model or effort is a config cha
 | `ANTHROPIC_API_KEY` | yes | — | Key for the hosted model. Stays on the server. |
 | `LLM_MODEL` | no | `claude-sonnet-5-5` | Model that negotiates. |
 | `LLM_EFFORT` | no | `medium` | Reasoning effort for the negotiating model. |
+| `LLM_WRITER_EFFORT` | no | `medium` | Effort for the step that writes in the creator's voice. |
 | `LLM_VERIFIER_MODEL` | no | `claude-haiku-5-5` | Small model that checks drafts before sending. |
+| `LLM_VERIFIER_EFFORT` | no | `low` | Effort for the verifier model. |
 | `LLM_MAX_TOKENS_PER_TURN` | no | `4000` | Token cap per turn (cost guard). |
 | `AUTH_USERNAME` / `AUTH_PASSWORD` | yes in prod | `demo` / `change-me` | The single demo login. |
 | `SESSION_SECRET` | yes in prod | dev value | Signs the session cookie. |
@@ -58,7 +60,7 @@ PLAN.md         the approved plan      DECISIONS.md   key decisions      GUIA-JA
 
 ## Seed data
 
-On startup: Lucía Ferraro (`@lu.moves`, fitness) and Tomás Ibarra (`TechConTomi`, tech & gaming) with their rate cards, rules, voice and active deals (Hidra, NovaGear). Running it twice changes nothing, and it never overwrites a profile edited from the UI. Sample conversations are added with the agent (block 3).
+On startup: Lucía Ferraro (`@lu.moves`, fitness) and Tomás Ibarra (`TechConTomi`, tech & gaming) with their rate cards, rules, voice and active deals (Hidra, NovaGear), plus five sample conversations in different states: a closed deal (uplift $800 → $1,650), a declined blocked category, filtered spam, a negotiation waiting for the brand, and one waiting for the creator. The samples are produced by running the real agent graph with a scripted model (no network, no API key), so "waiting for the creator" is a genuine LangGraph interrupt that resumes normally. Running the seed twice changes nothing, and it never overwrites a profile edited from the UI.
 
 ## What is not built (and why)
 

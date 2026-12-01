@@ -17,7 +17,9 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     llm_model: str = "claude-sonnet-5-5"
     llm_effort: str = "medium"
+    llm_writer_effort: str = "medium"
     llm_verifier_model: str = "claude-haiku-5-5"
+    llm_verifier_effort: str = "low"
     llm_max_tokens_per_turn: int = 4000
 
     # Demo login (single shared account) and cookie signing.

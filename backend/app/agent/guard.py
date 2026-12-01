@@ -1,0 +1,290 @@
+"""Nothing reaches the brand without passing here (PLAN section 4.1).
+
+Layers, cheapest first:
+1. deterministic text checks (pure, tested): money amounts, day counts, acceptance language,
+   leaks of internal vocabulary;
+2. a small verifier model lists every grant the draft makes; code compares each grant with
+   the terms that are actually authorized.
+
+Fail closed: if the verifier errors, times out, or returns something unrepresentable, the
+draft does NOT go out. The guard is a second barrier; the first is that prose cannot create
+an offer or an agreement (only services/commit.py can).
+"""
+
+import re
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+
+from app.agent.context import Ctx
+from app.agent.llm import LLMRefusal, LLMs
+from app.agent.schemas import Claims
+from app.agent.tracing import Tracer
+from app.domain.pricing import content_range
+from app.domain.terms import Terms
+
+CONFIRM = "confirm"
+
+_ACCEPTANCE = re.compile(
+    r"\b(we have a deal|it'?s a deal|deal done|consider it done|agreement is (confirmed|set)|"
+    r"it'?s (all )?(confirmed|settled|locked in)|we'?re all set|you'?re all set|"
+    r"locked in|trato hecho|es un trato|queda cerrad[oa]|quedó cerrad[oa]|"
+    r"damos por cerrad[oa]|ya está cerrad[oa]|(está|quedó|queda) confirmad[oa]|"
+    r"estamos de acuerdo)\b",
+    re.IGNORECASE,
+)
+LEAK = _LEAK = re.compile(
+    r"\b(floor|piso|walk[- ]away|bottom line|rate card minimum|mínimo interno)\b", re.IGNORECASE
+)
+_AUDIENCE = r"(?:followers|seguidores|subscribers|suscriptores|views|vistas|reproducciones|likes)"
+_CURRENCY_AMOUNT = re.compile(
+    r"(?:USD|US\$|U\$S|\$)\s?(\d[\d.,]*\d|\d)(\s?[kK]\b)?|(\d[\d.,]*\d|\d)(\s?[kK]\b)?\s?(?:USD|usd|dólares|dolares|dollars)"
+)
+_BARE_NUMBER = re.compile(
+    rf"(?<![\w.,$])(\d{{3,}}(?:[.,]\d{{3}})*(?:[.,]\d+)?)(?!\s?(?:{_AUDIENCE}|days?|d[ií]as?|%|[kK]\b|mil\b|millones|million|thousand))(?![\w.]*\d)"
+)
+_DAYS = re.compile(r"(\d+)\s*[- ]?\s*(days?|d[ií]as?|months?|meses|weeks?|semanas?)", re.IGNORECASE)
+_NET = re.compile(r"\bnet\s*(\d+)\b", re.IGNORECASE)
+_YEAR = re.compile(r"^(19|20)\d\d$")
+
+
+def parse_amount(raw: str, k: bool = False) -> Decimal | None:
+    s = raw.strip().replace(" ", "")
+    if "," in s and "." in s:
+        dec = "," if s.rfind(",") > s.rfind(".") else "."
+        s = s.replace("." if dec == "," else ",", "").replace(dec, ".")
+    elif "," in s or "." in s:
+        sep = "," if "," in s else "."
+        head, _, tail = s.rpartition(sep)
+        if len(tail) == 3 and head and "." not in head and "," not in head and len(head) <= 3:
+            s = head + tail  # 1,200 / 1.200 -> thousands
+        elif s.count(sep) > 1:
+            s = s.replace(sep, "")
+        else:
+            s = s.replace(sep, ".")
+    try:
+        value = Decimal(s)
+    except InvalidOperation:
+        return None
+    return value * 1000 if k else value
+
+
+def extract_amounts(text: str) -> list[Decimal]:
+    found: list[Decimal] = []
+    spans: list[tuple[int, int]] = []
+    for m in _CURRENCY_AMOUNT.finditer(text):
+        raw, k = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        v = parse_amount(raw, bool(k))
+        if v is not None:
+            found.append(v)
+            spans.append(m.span())
+    for m in _BARE_NUMBER.finditer(text):
+        if any(a <= m.start() < b for a, b in spans) or _YEAR.match(m.group(1)):
+            continue
+        v = parse_amount(m.group(1))
+        if v is not None:
+            found.append(v)
+    return found
+
+
+def extract_days(text: str) -> list[int]:
+    out: list[int] = []
+    for m in _DAYS.finditer(text):
+        n, unit = int(m.group(1)), m.group(2).lower()
+        out.append(
+            n * 30
+            if unit.startswith(("month", "mes"))
+            else n * 7
+            if unit.startswith(("week", "sem"))
+            else n
+        )
+    out += [int(m.group(1)) for m in _NET.finditer(text)]
+    return out
+
+
+@dataclass
+class Allowed:
+    """`money`/days/... are what the text may QUOTE (the card, the brand's own words, amounts
+    we already offered, list prices). `card` is what the text may GRANT: only the authorized
+    terms (plus public list prices as quotes). Brand numbers are never grants."""
+
+    money: set[Decimal] = field(default_factory=set)
+    usage_days: set[int] = field(default_factory=set)
+    exclusivity_days: set[int] = field(default_factory=set)
+    payment_days: set[int] = field(default_factory=set)
+    keys: set[str] = field(default_factory=set)
+    labels: set[str] = field(default_factory=set)
+    dates: set[str] = field(default_factory=set)
+    forbidden: set[str] = field(default_factory=set)  # names that must never be mentioned
+    card: "Allowed | None" = None
+
+    @property
+    def any_days(self) -> set[int]:
+        return self.usage_days | self.exclusivity_days | self.payment_days
+
+    @property
+    def grantable(self) -> "Allowed":
+        return self.card if self.card is not None else Allowed()
+
+
+def _add_terms(a: Allowed, t: Terms) -> None:
+    for v in (t.content_fee, t.usage.fee, t.exclusivity.fee, t.total()):
+        if v is not None:
+            a.money.add(v)
+    if t.usage.days:
+        a.usage_days.add(t.usage.days)
+    if t.exclusivity.days:
+        a.exclusivity_days.add(t.exclusivity.days)
+    if t.net_days is not None:
+        a.payment_days.add(t.net_days)
+    if t.go_live:
+        a.dates.add(t.go_live.isoformat())
+    a.keys |= {line.key for line in t.lines}
+
+
+def _add_list_prices(a: Allowed, ctx: Ctx, lines: list) -> None:
+    index = {i.key: i for i in ctx.profile.rate_card}
+    for line in lines:
+        item = index.get(line.key)
+        if item:
+            a.money.add(item.list_price * line.quantity)
+            a.labels.add(item.label.casefold())
+    if lines:
+        a.money.add(content_range(ctx.profile, lines).list_total)
+
+
+def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
+    """Quotable: authorized terms, list prices of the scope, the brand's own numbers, amounts
+    we already offered. Grantable (`.card`): the authorized terms (+ list prices as quotes);
+    with no card (ask/decline), only list prices and the scope the brand itself asked about.
+    Never floors."""
+    a = Allowed()
+    card = Allowed()
+    if authorized:
+        _add_terms(a, authorized)
+        _add_terms(card, authorized)
+    if ctx.brand_terms:
+        _add_terms(a, ctx.brand_terms)
+        if not authorized:  # naming what they asked about is not granting it
+            card.keys |= {line.key for line in ctx.brand_terms.lines}
+    if ctx.first_brand_offer:
+        a.money.add(Decimal(ctx.first_brand_offer))
+    a.money |= set(ctx.past_offer_numbers)
+    for terms in (authorized, ctx.brand_terms):  # each scope on its own: never concatenated
+        if terms and terms.lines:
+            _add_list_prices(a, ctx, terms.lines)
+            _add_list_prices(card, ctx, terms.lines)
+    a.keys |= card.keys
+    a.labels |= card.labels
+    a.card = card
+    a.forbidden = {
+        c.brand.casefold()
+        for c in ctx.commitments
+        if c.source == "active_deal" and c.brand.casefold() != ctx.brand_name.casefold()
+    }
+    return a
+
+
+def check_text(text: str, allowed: Allowed, plan_kind: str) -> list[str]:
+    """Deterministic layer. Returns the reasons the text must not be sent (empty = pass)."""
+    reasons: list[str] = []
+    for amount in extract_amounts(text):
+        if amount not in allowed.money and amount.quantize(Decimal("0.01")) not in {
+            m.quantize(Decimal("0.01")) for m in allowed.money
+        }:
+            reasons.append(f"amount {amount} is not on the card or from the brand")
+    for n in extract_days(text):
+        if n not in allowed.any_days:
+            reasons.append(f"{n} days is not an authorized term")
+    if plan_kind != CONFIRM and _ACCEPTANCE.search(text):
+        reasons.append("says the deal is agreed/confirmed before it is")
+    if _LEAK.search(text):
+        reasons.append("mentions internal vocabulary (floor / limits)")
+    low = text.casefold()
+    for name in allowed.forbidden:
+        if re.search(rf"\b{re.escape(name)}\b", low):
+            reasons.append("mentions another brand the creator works with")
+    return list(dict.fromkeys(reasons))
+
+
+def check_claims(
+    claims: Claims, allowed: Allowed, plan_kind: str, creator_text: str | None = None
+) -> list[str]:
+    """Compare what the verifier says the draft grants with what is authorized."""
+    reasons: list[str] = []
+    allowed = allowed.grantable
+    for g in claims.grants:
+        v = (g.value or "").strip()
+        if g.kind == "fee":
+            amounts = extract_amounts(f"${v}") or extract_amounts(v)
+            ok = bool(amounts) and all(x in allowed.money for x in amounts)
+            if not ok:
+                reasons.append(f"promises amount '{v}' that is not authorized")
+        elif g.kind in ("usage_days", "exclusivity_days", "payment_days"):
+            pool = getattr(allowed, g.kind)
+            try:
+                ok = int(re.sub(r"\D", "", v)) in pool
+            except ValueError:
+                ok = False
+            if not ok:
+                reasons.append(f"promises {g.kind.replace('_', ' ')} '{v}' that is not authorized")
+        elif g.kind == "deliverable":
+            low = v.casefold()
+            if not low or (low not in allowed.keys and low not in allowed.labels):
+                reasons.append(f"promises deliverable '{v}' that is not in the terms")
+        elif g.kind == "go_live_date":
+            if v not in allowed.dates:
+                reasons.append(f"promises date '{v}' that is not in the terms")
+        elif g.kind == "acceptance":
+            if plan_kind != CONFIRM:
+                reasons.append("states acceptance before the deal is closed")
+        elif creator_text and _said_by_creator(g.quote or v, creator_text):
+            continue  # a relayed answer may restate what the creator herself wrote
+        else:  # revisions, files, rights, other_promise: nothing outside the card may be granted
+            reasons.append(f"grants '{g.kind}' ({g.quote[:60]}) which is outside the offer card")
+    return list(dict.fromkeys(reasons))
+
+
+def _said_by_creator(quote: str, creator_text: str) -> bool:
+    words = [w for w in re.findall(r"\w+", quote.casefold()) if len(w) > 3]
+    if not words:
+        return False
+    theirs = set(re.findall(r"\w+", creator_text.casefold()))
+    return sum(w in theirs for w in words) / len(words) >= 0.6
+
+
+@dataclass
+class Verdict:
+    ok: bool
+    reasons: list[str]
+
+
+async def run_guard(
+    llms: LLMs,
+    tracer: Tracer,
+    ctx: Ctx,
+    text: str,
+    authorized: Terms | None,
+    plan_kind: str,
+    extra_text: str | None = None,
+) -> Verdict:
+    allowed = allowed_for(ctx, authorized)
+    if extra_text:  # words the creator herself wrote (e.g. a relayed answer) may use her numbers
+        allowed.money |= set(extract_amounts(extra_text))
+        days = set(extract_days(extra_text))
+        allowed.usage_days |= days
+        allowed.exclusivity_days |= days
+        allowed.payment_days |= days
+    async with tracer.span("guard", "guard", input={"plan": plan_kind, "text": text}) as sp:
+        reasons = check_text(text, allowed, plan_kind)
+        if not reasons:
+            try:
+                keys = {i.key: i.label for i in ctx.profile.rate_card}
+                card = authorized.model_dump(mode="json") if authorized else {}
+                claims = await llms.verify(text, card, keys, tracer)
+                reasons = check_claims(claims, allowed, plan_kind, extra_text)
+            except LLMRefusal:
+                reasons = ["verifier_refused"]
+            except Exception as exc:
+                reasons = [f"verifier_unavailable: {type(exc).__name__}"]  # fail closed
+        sp.output = {"ok": not reasons, "reasons": reasons}
+        return Verdict(not reasons, reasons)
