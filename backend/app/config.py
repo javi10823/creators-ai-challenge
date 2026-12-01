@@ -1,0 +1,48 @@
+"""Runtime configuration. Everything comes from environment variables (see .env.example)."""
+
+from datetime import UTC, date, datetime
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # Database (SQLAlchemy URL form; the psycopg DSN is derived from it).
+    database_url: str = "postgresql+psycopg://talent:talent@localhost:5432/talent"
+
+    # Model. Changing provider settings is a config change, never a code change.
+    anthropic_api_key: str = ""
+    llm_model: str = "claude-sonnet-5-5"
+    llm_effort: str = "medium"
+    llm_verifier_model: str = "claude-haiku-5-5"
+    llm_max_tokens_per_turn: int = 4000
+
+    # Demo login (single shared account) and cookie signing.
+    auth_username: str = "demo"
+    auth_password: str = "change-me"
+    session_secret: str = "dev-only-change-me"
+
+    # Cost guard: brand messages allowed per hour for the whole demo.
+    max_messages_per_hour: int = 120
+
+    # Test hook: pin "today" so date rules are deterministic. Empty = real date.
+    today_override: str = Field(default="", description="ISO date, e.g. 2026-12-01")
+
+    @property
+    def psycopg_dsn(self) -> str:
+        return self.database_url.replace("postgresql+psycopg://", "postgresql://")
+
+    def today(self) -> date:
+        return (
+            date.fromisoformat(self.today_override)
+            if self.today_override
+            else datetime.now(UTC).date()
+        )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
