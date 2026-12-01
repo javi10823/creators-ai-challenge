@@ -78,6 +78,11 @@ class AgreementBrief(BaseModel):
     created_at: datetime
 
 
+class ActiveInput(BaseModel):
+    input_id: UUID
+    after_seq: int
+
+
 class ConversationOut(BaseModel):
     id: UUID
     creator: CreatorRef
@@ -88,6 +93,7 @@ class ConversationOut(BaseModel):
     deal_sheet: dict[str, Any]  # public projection: never floors or internal rules
     agreement: AgreementBrief | None
     last_seq: int
+    active_input: ActiveInput | None = None  # a run in progress: lets a returning client follow it
 
 
 class InboxItem(BaseModel):
@@ -122,6 +128,10 @@ class EscalationOut(BaseModel):
     proposal_card: dict[str, Any] | None
     proposal_total: MoneyStr | None
     answer: dict[str, Any] | None
+    derived_from: UUID | None = (
+        None  # the original request this draft came from (same card in the UI)
+    )
+    instruction: str | None = None  # what the creator wrote, when this is a draft from free text
     created_at: datetime
 
 

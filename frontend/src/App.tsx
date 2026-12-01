@@ -1,81 +1,118 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, get, post, type Creator } from './api'
+import { ApiError, explain, get, post, type Creator } from './api'
 import Brand from './Brand'
 import CreatorView from './Creator'
-import { Query } from './ui'
+import Inspector from './Inspector'
+import { go, href, useRoute } from './route'
+import { ErrorBox, Loading, Query } from './ui'
 
-type Who = { type: 'brand' } | { type: 'creator' }
+// The conversation each creator's brand view was last showing, so "I am the brand" returns to it.
+const lastConversation: Record<string, string> = {}
 
 function Login({ onDone }: { onDone: () => void }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [err, setErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   async function submit(e: FormEvent) {
     e.preventDefault()
     setErr(null)
+    setBusy(true)
     try {
       await post('/api/auth/login', { username, password })
       onDone()
     } catch (ex) {
-      setErr(ex instanceof ApiError ? ex.message : 'Could not sign in.')
+      setErr(explain(ex, 'Could not sign in.'))
+      setBusy(false)
     }
   }
   return (
-    <form onSubmit={submit} className="login stack">
-      <h1>AI Talent Agent</h1>
-      <p className="muted">Sign in to the demo.</p>
-      <label>
-        Username
-        <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
+    <form onSubmit={submit} className="panel stack login">
+      <div>
+        <h1>AI Talent Agent</h1>
+        <p className="muted">Sign in to the demo.</p>
+      </div>
+      <label className="field">
+        <span>Username</span>
+        <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
       </label>
-      <label>
-        Password
+      <label className="field">
+        <span>Password</span>
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
       </label>
-      {err && <p role="alert" className="error">{err}</p>}
-      <button className="primary">Sign in</button>
+      {err && (
+        <p role="alert" className="notice bad">
+          {err}
+        </p>
+      )}
+      <button className="primary" disabled={busy}>
+        {busy ? 'Signing in…' : 'Sign in'}
+      </button>
     </form>
   )
 }
 
 function Shell({ onLogout }: { onLogout: () => void }) {
+  const route = useRoute()
   const creators = useQuery({ queryKey: ['creators'], queryFn: () => get<Creator[]>('/api/creators') })
-  const [who, setWho] = useState<Who>({ type: 'brand' })
-  const [creatorId, setCreatorId] = useState<string | null>(null)
+  const list = creators.data ?? []
+  const current = list.find((c) => c.slug === route.creator) ?? list[0]
+  useEffect(() => {
+    if (route.view === 'brand' && route.creator && route.rest && route.rest !== 'new') {
+      lastConversation[route.creator] = route.rest
+    }
+  }, [route.view, route.creator, route.rest])
+  const navItem = (view: 'brand' | 'creator' | 'inspector', label: string) => (
+    <a
+      href={href({
+        view,
+        creator: current?.slug ?? null,
+        rest: view === 'brand' && current ? (lastConversation[current.slug] ?? null) : null,
+      })}
+      aria-current={route.view === view ? 'page' : undefined}
+    >
+      {label}
+    </a>
+  )
   return (
     <>
       <header className="top">
-        <strong>AI Talent Agent</strong>
-        <Query q={creators} empty={(d) => d.length === 0}>
-          {(list) => {
-            const current = list.find((c) => c.id === creatorId) ?? list[0]
-            return (
-              <>
-                <div className="seg" role="tablist" aria-label="View as">
-                  <button role="tab" aria-selected={who.type === 'brand'} className={who.type === 'brand' ? 'active' : ''} onClick={() => setWho({ type: 'brand' })}>
-                    I am the brand
-                  </button>
-                  <button role="tab" aria-selected={who.type === 'creator'} className={who.type === 'creator' ? 'active' : ''} onClick={() => setWho({ type: 'creator' })}>
-                    I am the creator
-                  </button>
-                </div>
-                <select value={current.id} onChange={(e) => setCreatorId(e.target.value)} aria-label="Creator">
-                  {list.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-              </>
-            )
-          }}
-        </Query>
-        <button onClick={onLogout}>Sign out</button>
+        <span className="logo">AI Talent Agent</span>
+        <nav aria-label="Views">
+          {navItem('brand', 'I am the brand')}
+          {navItem('creator', 'I am the creator')}
+          {navItem('inspector', 'Inspector')}
+        </nav>
+        <div className="who">
+          {route.view !== 'inspector' && list.length > 0 && (
+            <select
+              aria-label="Creator"
+              value={current?.slug}
+              onChange={(e) => go({ view: route.view, creator: e.target.value, rest: null })}
+            >
+              {list.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <button className="ghost small" onClick={onLogout}>
+            Sign out
+          </button>
+        </div>
       </header>
-      <Query q={creators}>
-        {(list) => {
-          const current = list.find((c) => c.id === creatorId) ?? list[0]
-          return who.type === 'brand' ? <Brand key={current.id} creator={current} /> : <div className="page"><CreatorView creator={current} /></div>
-        }}
+      <Query q={creators} empty={(d) => d.length === 0} emptyTitle="No creators found">
+        {() =>
+          route.view === 'inspector' ? (
+            <Inspector creators={list} selected={route.rest} />
+          ) : route.view === 'creator' ? (
+            <CreatorView key={current.id} creator={current} tab={route.rest} />
+          ) : (
+            <Brand key={current.id} creator={current} selected={route.rest} />
+          )
+        }
       </Query>
     </>
   )
@@ -88,9 +125,23 @@ export default function App() {
     queryFn: () => get<{ username: string }>('/api/auth/me'),
     retry: false,
   })
-  if (me.isLoading) return <p className="muted pad">Loading…</p>
-  if (me.error instanceof ApiError && me.error.status === 401) return <Login onDone={() => qc.invalidateQueries({ queryKey: ['me'] })} />
-  if (me.error) return <p role="alert" className="error pad">The server is not reachable. <button onClick={() => me.refetch()}>Retry</button></p>
+  if (me.isLoading) {
+    return (
+      <div className="pad">
+        <Loading />
+      </div>
+    )
+  }
+  if (me.error instanceof ApiError && me.error.status === 401) {
+    return <Login onDone={() => qc.invalidateQueries({ queryKey: ['me'] })} />
+  }
+  if (me.error) {
+    return (
+      <div className="pad">
+        <ErrorBox error={me.error} onRetry={() => me.refetch()} />
+      </div>
+    )
+  }
   return (
     <Shell
       onLogout={async () => {

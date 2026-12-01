@@ -30,6 +30,7 @@ async def interpret_instruction(
         ctx = await load_ctx(s, esc.conversation_id)
         proposal = esc.proposal.get("terms")
         thread_id = esc.proposal["thread_id"]
+        root = esc.proposal.get("derived_from") or str(escalation_id)
         brand_quote = esc.brand_quote
     tracer = Tracer(esc.conversation_id, uuid.uuid4(), None)
     result = await llms.interpret(ctx, proposal, instruction, tracer)
@@ -58,7 +59,7 @@ async def interpret_instruction(
             terms=terms,
             reasons=reasons_from(violations, f"Your instruction: {instruction}"),
             thread_id=thread_id,
-            extra={"derived_from": str(escalation_id), "instruction": instruction},
+            extra={"derived_from": root, "instruction": instruction},
         )
         await mark_answered(
             s,

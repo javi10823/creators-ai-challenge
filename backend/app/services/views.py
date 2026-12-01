@@ -19,10 +19,12 @@ from app.models import (
     Conversation,
     Creator,
     Escalation,
+    Input,
     Message,
     Offer,
 )
 from app.schemas import (
+    ActiveInput,
     AgreementAggregate,
     AgreementBrief,
     AgreementOut,
@@ -113,6 +115,15 @@ async def conversation_detail(session: AsyncSession, conversation_id: uuid.UUID)
         .select_from(Escalation)
         .where(Escalation.conversation_id == conversation_id, Escalation.status == "pending")
     )
+    running = await session.scalar(
+        select(Input)
+        .where(
+            Input.conversation_id == conversation_id, Input.status.in_(["pending", "processing"])
+        )
+        .order_by(Input.created_at.desc())
+        .limit(1)
+        .execution_options(**FRESH)
+    )
     return ConversationOut(
         id=conv.id,
         creator=CreatorRef(id=creator.id, name=creator.name, slug=creator.slug),
@@ -133,6 +144,11 @@ async def conversation_detail(session: AsyncSession, conversation_id: uuid.UUID)
             else None
         ),
         last_seq=rows[-1].seq if rows else 0,
+        active_input=(
+            ActiveInput(input_id=running.id, after_seq=rows[-1].seq if rows else 0)
+            if running
+            else None
+        ),
     )
 
 
@@ -250,6 +266,8 @@ async def escalations(
                 proposal_card=offer_card(terms, profile) if terms else None,
                 proposal_total=terms.total() if terms else None,
                 answer=esc.answer,
+                derived_from=esc.proposal.get("derived_from"),
+                instruction=esc.proposal.get("instruction"),
                 created_at=esc.created_at,
             )
         )

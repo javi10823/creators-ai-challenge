@@ -46,7 +46,16 @@ Every graph node, LLM call, tool call, `authorize()` verdict, guard verdict and 
 - Errors are `ApiError(status, code, message)`; never return an ad-hoc `{"detail": ...}`.
 - API responses use the Pydantic models in `app/schemas.py` (money as text, never ORM objects). Read models live in `services/views.py`.
 - Tests: `tests/api` talk to the real app through `httpx.ASGITransport` with a scripted model. A test that starts work without waiting for it is cleaned up by the fixture; wait on the stream anyway.
-- **Look at the UI in a browser before declaring a frontend change done.** A white-screen crash (an effect returning a non-function) passed every automated check.
+- **Look at the UI in a browser before declaring a frontend change done** (a scripted-model server makes every flow reachable without an API key; see `tests/agent/test_graph.py` and `app/agent/scripted.py`). A white-screen crash (an effect returning a non-function) passed every automated check.
+
+## Frontend rules (block 5)
+
+- Server state is truth: derive what is shown from query data, not from copies in `useState`. Anything the user must not lose (a draft interpretation, a pending decision) lives on the server.
+- Every data view goes through `Query` (loading skeleton, retryable error, designed empty state). A failed refresh keeps the data on screen.
+- Never put `setState` in an effect body; subscribe in handlers/callbacks. Effects must not return a non-function (wrap `scrollIntoView` etc. in a block).
+- Routes live in the URL hash (`route.ts`); links are real `<a href>`.
+- Keep `tone.ts` (status colours) and `ui.tsx` (components) separate; no money arithmetic in the browser.
+- The brand-side screens must never show floors or internal rules; those belong to the creator views and the Inspector.
 
 ## Source of truth
 

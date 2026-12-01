@@ -10,9 +10,10 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.card import offer_card
 from app.domain.terms import Terms
-from app.models import DealSheet, Offer
-from app.services.profile import FRESH
+from app.models import Conversation, DealSheet, Offer
+from app.services.profile import FRESH, get_current_profile
 
 
 async def get_brand_terms(session: AsyncSession, conversation_id: uuid.UUID) -> Terms | None:
@@ -42,7 +43,10 @@ async def save_brand_terms(
 
 
 async def public_sheet(session: AsyncSession, conversation_id: uuid.UUID) -> dict[str, Any]:
-    """What the brand may see: their own asks and OUR offer card. Nothing internal."""
+    """What the brand may see, as structured cards the UI renders (never HTML, never anything
+    internal): what THEY have asked for so far, and OUR current offer."""
+    conv = await session.get(Conversation, conversation_id)
+    _, profile = await get_current_profile(session, conv.creator_id)
     brand = await get_brand_terms(session, conversation_id)
     offer = await session.scalar(
         select(Offer)
@@ -53,10 +57,18 @@ async def public_sheet(session: AsyncSession, conversation_id: uuid.UUID) -> dic
         )
         .execution_options(**FRESH)
     )
+    brand_card = None
+    if brand is not None:
+        brand_card = offer_card(brand, profile)
+        brand_card.pop("standard_terms", None)  # only the card of an offer carries these
     return {
-        "brand_terms": brand.model_dump(mode="json") if brand else None,
-        "current_offer": (
-            {"id": str(offer.id), "terms": offer.terms, "total": str(offer.total)}
+        "brand_card": brand_card,
+        "offer": (
+            {
+                "id": str(offer.id),
+                "total": str(offer.total),
+                "card": offer_card(Terms.model_validate(offer.terms), profile),
+            }
             if offer
             else None
         ),

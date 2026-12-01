@@ -69,6 +69,17 @@ Every node, model call, tool call, authorization verdict, guard verdict and comm
 - **Uplift** compares a deal with the brand's first money offer, and only counts it in the overall multiple when the scope (deliverables, usage and exclusivity days) is the same; a deal where the agent also sold more scope is shown, but flagged as not comparable.
 - **Hosting:** one container (API + built frontend) and a managed Postgres, on a host that does not put the app to sleep. Steps in [`DEPLOY.md`](DEPLOY.md); `scripts/smoke.py` checks a deployment (including that the host's proxy does not buffer the stream).
 
+## 10g. The UI
+Judgment over decoration: the brief asks for polish, not visual perfection, so the effort went into making every state honest and every decision legible.
+- **Two sides, one switch.** The brand and creator views are separate, one click apart; the brand view never receives anything internal (the deal sheet is two structured cards, "what you asked" and "our offer", never HTML and never floors).
+- **What the creator approves is always shown exactly.** An approval screen shows the offer card of the *exact* terms; a free-text instruction becomes a draft card ("This is exactly what you would approve") that the creator confirms by id. The draft is held by the server, so a page refresh cannot lose it or approve something older.
+- **A decision is acknowledged.** After answering, the creator gets a receipt with a link back to the conversation; "I am the brand" returns to the conversation you were in.
+- **Live where it matters.** The "thinking" indicator names the current step; a returning client picks up a run in progress; polling and streaming are de-duplicated; autoscroll stops when the reader scrolls up and respects reduced motion.
+- **Never lose work.** Unsaved rate-card edits survive tab changes, warn before leaving and lock while saving; a failed background refresh keeps what is on screen and warns instead of replacing it.
+- **Loading, error and empty are designed states** in every view, including the Inspector (a failed fetch is shown as failed, not as "nothing here").
+- **Audited.** One OpenAI audit of the real UI code (`docs/audits/openai-ux-audit.md`) found 15 issues, including four that would have lost a creator's decision or approved a stale draft; all the substantive ones are fixed.
+- **Not a designer's pass.** A content brief for a visual pass is in `docs/DESIGN-BRIEF.md`.
+
 ## 11. Money
 - `Decimal` end to end, `NUMERIC(12,2)` in the DB, text (`"1200.00"`) in the API and in model tool payloads. Rounding is `ROUND_HALF_UP`, applied once per money line; the total is the sum of the displayed lines, so it always adds up.
 - **Content fee** = what the brand and agent agree for the deliverables. The rate card gives the range: list (opening, not a ceiling) down to the floor (sum of per-deliverable floors, quantities included).

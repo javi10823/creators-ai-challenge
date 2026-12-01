@@ -2,7 +2,7 @@
 
 An AI agent that acts as a content creator's manager. The creator sets their rates and limits once; the agent replies to every brand, qualifies the offer, negotiates the fee **and** the terms, and closes. Anything outside what the creator authorized is escalated and waits for their answer.
 
-> **Status: work in progress.** Done: data model and seed, the deterministic rules engine, the negotiation agent, the HTTP API with live streaming, login, and a working minimal UI. Next: the polished UI, tuning the agent against the real model, and the public deployment. This README is updated with each block.
+> **Status: work in progress.** Done: data model and seed, the deterministic rules engine, the negotiation agent, the HTTP API with live streaming, login, and the full UI (brand chat with a live deal sheet, the creator's queue and editors, an Inspector). Next: tuning the agent against the real model and the public deployment. This README is updated with each block.
 
 - **Live demo:** _to be added after deployment_
 - **Login:** _to be added_ (single shared demo account)

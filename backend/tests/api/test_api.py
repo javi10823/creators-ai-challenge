@@ -309,6 +309,28 @@ async def test_free_text_becomes_exact_terms_that_the_creator_confirms(api):
     )
     pending = (await api.get(f"/api/creators/{cid}/escalations")).json()
     assert [p["id"] for p in pending] == [body["escalation_id"]]
+    # the draft keeps the original card's identity, so the UI shows it in place
+    assert (
+        pending[0]["derived_from"] == esc["id"]
+        and pending[0]["instruction"] == "offer them 1,000 if they add a story"
+    )
+    # re-interpreting the draft still points at the ROOT request
+    api.llms.structured.script.append(
+        Interpretation(
+            understood=True,
+            terms=TermsDraft.model_validate(draft("1100.00", REEL_STORIES)),
+            summary="at 1,100",
+        )
+    )
+    again = (
+        await api.post(
+            f"/api/escalations/{pending[0]['id']}/interpret", json={"text": "make it 1,100"}
+        )
+    ).json()
+    latest = (await api.get(f"/api/creators/{cid}/escalations")).json()
+    assert [p["id"] for p in latest] == [again["escalation_id"]] and latest[0][
+        "derived_from"
+    ] == esc["id"]
 
 
 async def test_a_reply_to_the_brand_after_the_close_must_have_text(api):
@@ -395,3 +417,47 @@ def test_database_urls_from_hosting_providers_are_normalised():
         s = Settings(database_url=given)
         assert s.database_url == "postgresql+psycopg://u:p@h:5432/db"
         assert s.psycopg_dsn == "postgresql://u:p@h:5432/db"
+
+
+async def test_the_deal_sheet_is_two_structured_cards_what_they_asked_and_our_offer(api):
+    script_first_offer(api.llms)
+    sub = await start(api)
+    events = await stream(api, sub)
+    sheet = next(d for e, d in reversed(events) if e == "deal_sheet")
+    assert (
+        sheet["brand_card"]["content_fee"] == "800.00"
+        and "standard_terms" not in sheet["brand_card"]
+    )
+    assert [x["label"] for x in sheet["brand_card"]["deliverables"]] == [
+        "Instagram Reel",
+        "Instagram Stories (set of 3)",
+    ]
+    assert sheet["offer"]["total"] == "1650.00" and sheet["offer"]["card"]["standard_terms"]
+    conv = (await api.get(f"/api/conversations/{sub['conversation_id']}")).json()
+    assert conv["deal_sheet"] == sheet
+
+
+async def test_a_returning_client_is_told_which_run_to_follow(api):
+    from app.models import Input
+
+    script_first_offer(api.llms)
+    sub = await start(api)
+    await stream(api, sub)
+    assert (await api.get(f"/api/conversations/{sub['conversation_id']}")).json()[
+        "active_input"
+    ] is None
+    pending_id = uuid.uuid4()
+    async with session_scope() as s:
+        s.add(
+            Input(
+                id=pending_id,
+                conversation_id=uuid.UUID(sub["conversation_id"]),
+                kind="brand_message",
+                payload={"text": "x", "attempts": 0},
+                status="processing",
+            )
+        )
+    conv = (await api.get(f"/api/conversations/{sub['conversation_id']}")).json()
+    assert conv["active_input"] == {"input_id": str(pending_id), "after_seq": conv["last_seq"]}
+    async with session_scope() as s:  # leave nothing half-done for the fixture teardown
+        (await s.get(Input, pending_id)).status = "applied"

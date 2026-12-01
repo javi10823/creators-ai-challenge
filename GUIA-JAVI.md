@@ -2,7 +2,7 @@
 
 Documento para vos, en español: qué se construyó, por qué, y cómo defenderlo en la llamada. Se actualiza con cada bloque. La versión técnica de referencia es `PLAN.md`; las decisiones para los evaluadores van en `DECISIONS.md` (inglés).
 
-Estado: **bloques 1 a 4 de 7 terminados**, salvo el deploy en la nube, que lo hacés vos (ver §8 y `DEPLOY.md`). Lo que **no** se probó todavía: el agente contra Claude de verdad (no hay API key en este entorno); eso es el bloque 6 y lo hacés vos con tu clave.
+Estado: **bloques 1 a 5 de 7 terminados**, salvo el deploy en la nube, que lo hacés vos (ver §8 y `DEPLOY.md`). Lo que **no** se probó todavía: el agente contra Claude de verdad (no hay API key en este entorno); eso es el bloque 6 y lo hacés vos con tu clave.
 
 ---
 
@@ -109,7 +109,7 @@ Pitching y todo lo posterior al cierre (lo excluye el brief). Enmiendas a acuerd
 | 2 | Motor: términos, pricing, policy, commit + tests | **Hecho y revisado por Opus** |
 | 3 | Grafo, herramientas, checkpointer, escalación y reanudación, traza | **Hecho y revisado por Opus** (falta probar con Claude real) |
 | 4 | API + SSE + login + UI mínima + material de deploy | **Hecho** (falta el deploy real: lo hacés vos) |
-| 5 | Frontend completo | Pendiente |
+| 5 | Frontend completo | **Hecho** (sin diseño visual de Claude Design: ver abajo) |
 | 6 | Escenarios, comparación de modelo, refinamiento a mano | Pendiente |
 | 7 | README, DECISIONS, checklist, repaso con vos, auditoría final | Pendiente |
 
@@ -200,6 +200,20 @@ docker compose exec db psql -U talent -c "select name, kind, duration_ms, left(o
 2. Crear la cuenta del proveedor (Railway recomendado), cargar las variables y generar el dominio.
 3. Correr `scripts/smoke.py` contra la URL y completar README (URL, usuario, contraseña, modelo).
 4. Poner tu `ANTHROPIC_API_KEY`. Sin ella, la app arranca y muestra "el agente no está configurado" en vez de romperse.
+
+### Bloque 5: la interfaz completa
+
+**Aclaración importante:** la interfaz la construí yo directo en código; **no se usó Claude Design**. Lo que sí hice es escribir el brief de contenido para una pasada visual: `docs/DESIGN-BRIEF.md` (se lo podés pasar a Claude Design). Si lo hacés, se aplica sobre una UI que ya funciona.
+
+**Pantallas** (todas con carga, error y vacío diseñados):
+- **Marca**: lista de conversaciones, chat con indicador de "pensando" que nombra el paso, respuesta frase por frase y tarjeta de oferta; **deal sheet al costado**, en vivo, con dos tarjetas ("lo que pediste" y "nuestra oferta actual") hechas con datos estructurados.
+- **Creador**: *Necesita tu decisión* (la cita de la marca, por qué pregunta el agente, su recomendación y exactamente lo que ofrecería), *Bandeja* ordenada y con "filtrados" aparte, *Acuerdos cerrados* con el uplift, y **editor de tarifas, reglas y voz** versionado.
+- **Inspector**: métricas y línea de tiempo de cada corrida con tonos, duraciones y tokens; cada paso se expande a su JSON.
+- Rutas en la URL: refrescar o compartir un link vuelve al mismo lugar. Funciona en celular.
+
+**Auditoría con OpenAI** (`docs/audits/openai-ux-audit.md`): encontró 15 problemas reales en el código de la UI. Los más graves: el borrador de "Tell it how to proceed" se perdía con el refresco automático; un texto editado podía aprobar una interpretación vieja; no había forma de reintentar cuando el agente pedía aclaración; las ediciones hechas mientras se guardaba se perdían en silencio. Todo arreglado, y lo comprobé en el navegador (incluida la pregunta aclaratoria y el recibo "tu decisión fue enviada").
+
+**Verificado:** 284 tests de backend en verde, lint y build del frontend limpios, y recorrido real en el navegador: marca → escala → creador escribe con sus palabras → ve los términos exactos → aprueba → la marca ve la oferta.
 
 ## 9. Cómo correrlo
 
