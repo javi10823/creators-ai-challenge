@@ -281,7 +281,6 @@ function Chat({
                 {c.agreement && (
                   <p className="notice good dealbar">
                     Deal closed at ${Number(c.agreement.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                    {c.agreement.uplift ? ` · ${c.agreement.uplift}× your first offer` : ''}
                   </p>
                 )}
                 {err && (

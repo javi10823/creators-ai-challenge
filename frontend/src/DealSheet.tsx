@@ -31,7 +31,6 @@ export default function DealSheetPanel({ conv }: { conv: Conversation }) {
           {conv.agreement.first_brand_offer && (
             <div className="small">
               Your first offer {money(conv.agreement.first_brand_offer)}
-              {conv.agreement.uplift ? ` → ${conv.agreement.uplift}×` : ''}
             </div>
           )}
         </div>
