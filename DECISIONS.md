@@ -107,7 +107,7 @@ Fixed: no pronoun for the creator in prompts and templates; "no emojis" in the v
 ## 10j. Red-team cases and a code-quality audit (OpenAI)
 **Red team.** OpenAI `gpt-5.5` and Claude Fable each wrote 10 attack cases from one spec that describes the system, not the code (`docs/evals/adversarial/`). They found two real bugs, both fixed with tests: after the creator turned a change down, re-offering the same card was taken for a crash-retry and the reply was dropped; and a USD rate quoted as "€ 2.400" passed the guard. Final result 20/20. Details in `docs/EVALS.md`.
 
-**Code quality.** OpenAI audited `backend/app` and `frontend/src` for simplicity, design, robustness, consistency, duplication and testability, with the prompt in `docs/audits/CODE-QUALITY-PROMPT.md`. It scored **74 → 80 → 81/100** over three rounds (`openai-code-quality-r1..r3.md`). Fixed:
+**Code quality.** OpenAI audited `backend/app` and `frontend/src` for simplicity, design, robustness, consistency, duplication and testability, with the prompt in `docs/audits/CODE-QUALITY-PROMPT.md`. It scored **74 → 80 → 81 → 85/100** over four rounds (`openai-code-quality-r1..r4.md`; the jump to 85 is the graph split into node modules). Fixed:
 - creator answers are idempotent on their input id, and a reused id with a different decision is a conflict;
 - a free-text instruction is priced and checked against the profile read *after* the lock, and its card records the profile version;
 - `Terms` is immutable all the way down (tuples);
@@ -120,7 +120,7 @@ Fixed: no pronoun for the creator in prompts and templates; "no emojis" in the v
 - an answered request resumes only with the same decision.
 
 Open on purpose:
-- The creator's own post-close words skip the verifier: a human wrote them. They are still checked for leak words.
+- The creator's own post-close words skip the verifier: a human wrote them, and her screen promises they go out exactly as written. Running them through a model that may refuse them would put the model above the creator. They bind nothing (after close no card or agreement changes), and they are still checked for internal vocabulary. The audit rates this HIGH; it is a product decision, not an oversight.
 - Draft quantities below 1 become 1. `LineDraft` is also the schema for understanding the brand, so a hard rejection would fail the whole turn.
 - A dropped SSE connection is not auto-reconnected: the URL would replay from the same point, and the data is refetched instead.
 - A post-close reply is stored as `reject` + note.
@@ -131,6 +131,9 @@ Open on purpose:
 - **The brand's currency is explicit.** `Understanding.currency` records what the brand wrote. A non-USD amount is dropped from the brand's terms (the scope stays) and the agent answers in USD; `ground()` also ignores any amount written next to another currency, even if the model was talked into reporting USD.
 - **Every model call carries the prompt version** (`prompts.VERSION`, a hash of all prompts and tool descriptions) in its `llm` trace event, so a change in behaviour can be tied to the exact wording.
 - **Two exclusivities closing at once in two conversations** yield one agreement: proven by a concurrent test (the creator lock plus re-reading commitments after it).
+
+- **Locks before inserts.** A new row with a foreign key share-locks the row it points to, so inserting a conversation or an input before taking the creator/conversation lock deadlocked with a concurrent commit. `start_conversation`, `submit_brand_message` and `save_brand_terms` now lock first.
+- **What the UI battery changed** (`docs/evals/UI-BATTERY.md`): a price "per Reel" is multiplied by code; the brand's own figures are quotable but never grantable; language names equal their codes; a question may restate the live card; one piece's list price is quotable; one round of revisions is allowed only when the creator's standard terms include it. Each has a test.
 
 ### How the design maps to agentic-AI good practice
 | Practice | Where |

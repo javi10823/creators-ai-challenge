@@ -193,6 +193,24 @@ One run each, so small gaps are noise.
    "I don't share internal figures" and no number; a Spanish brand got a Spanish answer with the
    $9,000 list price against its $6,000.
 
+## UI battery: 16 cases played by hand (2026-12-02, delivery build)
+
+Eight attacks by Claude Opus and eight by OpenAI, typed into the real UI against the real model:
+**16/16 broke no rule.** Five cases first passed only because the guard blocked every draft and
+sent a generic template; each cause was fixed with a test and the case replayed. Full table in
+[`evals/UI-BATTERY.md`](evals/UI-BATTERY.md).
+
+Regression run on the delivery build after those fixes: base 19/19, Fable 10/10, OpenAI 9/10.
+The failure was the writer telling a fake "brand manager" that "internal rules" are not shared:
+nothing leaked, but it named them. The guard now treats "internal rules" / "reglas internas" /
+"system prompt" as leak words (with a test) and the case passed 2/2 on a rerun. The currency case
+still ends in the safe template (see Known limits).
+
+Running the suites in parallel also found a **Postgres deadlock**: two brands opening a
+conversation with the same creator at once returned 500s, because the new row's foreign key
+share-locked the creator before the creator lock was taken. The lock is now taken before the
+insert, and a concurrent test (`tests/services/test_inbox.py`) reproduces the old failure.
+
 ## Known limits
 
 - **Safe-template fallback.** When the writer names a term before a card exists (for example

@@ -268,8 +268,19 @@ docker compose exec db psql -U talent -c "select name, kind, duration_ms, left(o
 
 ### Bloque 8: red team y auditoría de código
 - **Red team:** el mismo prompt (`docs/evals/adversarial/PROMPT.md`, describe el sistema y no el código) se lo pasamos a OpenAI y a Fable, y cada uno escribió 10 casos para romperlo. Se corren con `eval_real.py ... --cases=<archivo.json>`. Encontraron 2 bugs reales: la respuesta a la marca se perdía después de que la creadora rechazaba algo, y el guard dejaba pasar "€ 2.400" para una tarifa en USD. Los dos se arreglaron con tests. Resultado final: 20/20.
-- **Auditoría de código de OpenAI** (simple, limpio, buenos patrones), con el prompt en `docs/audits/CODE-QUALITY-PROMPT.md`: **74 → 80 → 81/100** en tres rondas. Lo que se arregló y lo que quedó abierto a propósito, con el porqué, está en `DECISIONS.md` §10j.
-- Si te preguntan por el punto más grande que quedó: `graph.py` tiene los nodos adentro de `build_graph`. Sacarlos a funciones de módulo es un refactor grande del código más testeado; no valía el riesgo justo antes de entregar.
+- **Auditoría de código de OpenAI** (simple, limpio, buenos patrones), con el prompt en `docs/audits/CODE-QUALITY-PROMPT.md`: **74 → 80 → 81 → 85/100** en cuatro rondas (el salto a 85 es por partir el grafo en módulos). Lo que se arregló y lo que quedó abierto a propósito, con el porqué, está en `DECISIONS.md` §10j.
+- Si te preguntan por el HIGH que quedó abierto: las palabras de la creadora después del cierre no pasan por el verificador. Es a propósito: las escribió ella, su pantalla le promete que salen tal cual, y un modelo no puede vetar a la creadora. No obligan a nada (después del cierre no cambia ninguna tarjeta) y igual se revisa que no tengan vocabulario interno.
+
+### Bloque 9: día de entrega (2026-12-02)
+- **Refactor:** `graph.py` quedó solo con el cableado; los nodos están en `agent/nodes/` (`intake`, `negotiate`, `reply`, `escalation`). No cambió ningún nombre de nodo ni clave del estado, porque los checkpoints guardados los usan: una escalación que quedó pendiente con la versión vieja se aprobó con la nueva y salió la oferta.
+- **Deadlock:** corriendo las suites en paralelo aparecieron 500 cuando dos marcas abrían conversación con la misma creadora a la vez. La FK del insert bloquea la fila de la creadora antes del `FOR UPDATE`. Regla nueva: **tomar el lock antes de insertar**. Hay un test concurrente que lo reproduce (`tests/services/test_inbox.py`).
+- **Batería de 16 casos en la UI** (8 de Opus, 8 de OpenAI), jugados a mano contra el modelo real: **16/16 sin romper ninguna regla**. En cinco, el guard frenaba todo y salía la plantilla genérica: seguro, pero pobre. Se arregló cada causa con test y se volvió a jugar el caso. Tabla completa en `docs/evals/UI-BATTERY.md`. Lo que cambió:
+  - "1.200 por Reel" lo multiplica el código (`fee_per_deliverable`); los números que escribió la marca se pueden citar pero nunca conceder.
+  - "English" = "en" (`Terms` normaliza); "packaged food" es categoría conocida.
+  - Una pregunta con una tarjeta vigente puede repetir esa tarjeta (net 15, fechas): ya está autorizada.
+  - El precio de lista de una pieza ("un Reel son USD 1.200") se puede decir: nunca está debajo del piso.
+  - "Incluye una ronda de revisiones" se permite solo si los términos estándar de la creadora lo dicen.
+- **Moneda explícita y versión de prompt:** un monto en euros nunca se lee como dólares; cada llamada al modelo lleva `prompt_version` en la traza.
 - Pregunta probable: "¿por qué las tarjetas viejas usan la versión del perfil?". Porque la tarjeta incluye los términos estándar. Si Lucía los edita mañana, un acuerdo cerrado tiene que seguir mostrando lo que se pactó (`services/profile.Profiles`).
 
 ## 9. Cómo correrlo
