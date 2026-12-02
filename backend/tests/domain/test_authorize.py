@@ -149,3 +149,13 @@ def test_tomas_dedicated_video_with_lead_time_issue_needs_two_approvals_in_one()
     )
     auth = authorize(t, TOMAS, [], [], TODAY)
     assert {v.code.value for v in auth.uncovered} == {"approval_deliverable", "lead_time"}
+
+
+def test_a_priced_offer_needs_no_date_but_closing_and_lead_time_rules_do():
+    undated = lucia_terms(go_live=None)
+    assert authorize(undated, LUCIA, [], [], TODAY).ok  # Lucía has no lead-time rule
+    closing = authorize(undated, LUCIA, [], [], TODAY, closing=True)
+    assert not closing.ok and closing.incomplete == ["go_live"]
+    # Tomás has a 7-day minimum lead time: the date decides, so it is needed even to offer
+    t = authorize(tomas_terms(go_live=None), TOMAS, [], [], TODAY)
+    assert not t.ok and "go_live" in t.incomplete

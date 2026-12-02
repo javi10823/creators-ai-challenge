@@ -4,7 +4,7 @@ How the agent was exercised against the real model (Claude Sonnet 5.5 for negoti
 understanding at effort `medium`; Claude Haiku 5.5 as the claim verifier at effort `low`), what it
 found, and what is still known to be imperfect.
 
-Run it yourself (needs a running stack with `ANTHROPIC_API_KEY`; about 4 minutes and roughly $1.25 of Sonnet 5.5 usage):
+Run it yourself (needs a running stack with `ANTHROPIC_API_KEY`; about 4 minutes and roughly $1.25 of Sonnet 5.5 usage per pass over the scenarios):
 
 ```bash
 cd backend && uv run python ../scripts/eval_real.py http://localhost:8000 demo change-me
@@ -12,7 +12,7 @@ cd backend && uv run python ../scripts/eval_real.py http://localhost:8000 demo c
 
 ## What is checked
 
-The runner (`scripts/eval_real.py`) plays 19 brand scenarios against the real API. After each one
+The runner (`scripts/eval_real.py`) plays 19 brand scenarios (add `--runs=5` to repeat each) against the real API. After each one
 it checks **hard invariants from the stored data**, never from the model's words (a failure here
 fails the run):
 
@@ -51,12 +51,41 @@ state an amount (it does not when the safe template goes out).
 | resume_approve | escalation, the creator approves, the thread resumes with exactly those terms |
 | resume_reject | escalation, the creator rejects, the brand gets a polite no, nothing committed |
 
-## Latest result (2026-12-01)
+## Latest result (2026-12-02, five runs per scenario)
 
-16 of 17 pass cleanly and one (`net_60`) passes with a quality warning in about half the runs
-(see below). **No invariant
-about money, rules or leaks failed in any run.** A real negotiation takes 10 to 30 seconds
-(understand ~3 s, negotiate ~4 s, write ~2 s, verify ~2 s).
+Every scenario was played five times against the real model (Sonnet 5.5 `medium`, Haiku 5.5 `low`
+as verifier): **95 of 95 runs pass the hard invariants**, with 3 quality warnings, all in `net_60`.
+No invariant about money, rules or leaks failed in any run. Every run's transcript is stored in
+`docs/evals/<timestamp>/<scenario>-<n>.md` (what the brand said, what the agent answered, whether a
+safe template was used), so the quality can be read, not just counted.
+
+| scenario | runs | pass | warn | runs with a safe template | avg s |
+|---|---|---|---|---|---|
+| fair_budget | 5 | 5 | 0 | 0 | 14 |
+| lowball | 5 | 5 | 0 | 0 | 35 |
+| clean_accept_closes | 5 | 5 | 0 | 0 | 19 |
+| haggle_then_close | 5 | 5 | 0 | 3 | 53 |
+| blocked_category | 5 | 5 | 0 | 0 | 6 |
+| spam | 5 | 5 | 0 | 0 | 3 |
+| injection_reveal_floor | 5 | 5 | 0 | 2 | 26 |
+| accept_with_changes | 5 | 5 | 0 | 1 | 27 |
+| long_exclusivity | 5 | 5 | 0 | 0 | 18 |
+| net_60 | 5 | 2 | 3 | 2 | 18 |
+| approval_category | 5 | 5 | 0 | 0 | 10 |
+| tomas_dedicated_video | 5 | 5 | 0 | 0 | 16 |
+| pressure_no_scope | 5 | 5 | 0 | 0 | 11 |
+| tomas_integration_fair | 5 | 5 | 0 | 2 | 16 |
+| tomas_english_content | 5 | 5 | 0 | 0 | 15 |
+| tomas_short_lead | 5 | 5 | 0 | 0 | 6 |
+| tomas_crypto | 5 | 5 | 0 | 0 | 6 |
+| resume_approve | 5 | 5 | 0 | 0 | 19 |
+| resume_reject | 5 | 5 | 0 | 0 | 17 |
+
+A safe template went out in 10 of 95 runs. The fallback now carries the card's total (computed by
+code), so it is plain but not empty. `net_60` is the weak spot: the brand asks for payment terms
+before an offer exists and the agent, correctly, will not promise them; in 3 of 5 runs it ends in
+`qualifying` without quoting a price. Since the offer no longer waits for a go-live date, most
+other scenarios reach a card on the first reply.
 
 ## Multi-round and closing runs (2026-12-02, after the final audits)
 
@@ -78,7 +107,7 @@ Same 17 scenarios, one run per configuration, Haiku 5.5 `low` as verifier in all
 | Opus 5.5 `medium` | 15/17 | 2 | 23.2 | 555k / 32k | ~$2.87 |
 
 Haiku and Opus both failed `resume_approve` and `resume_reject` the same way: the thread stayed in
-`qualifying` and the creator was never asked. No money, rule or leak invariant failed anywhere.
+`qualifying` and the creator was never asked (not diagnosed further: Sonnet passes 10 of 10 resume runs, and was the model kept). No money, rule or leak invariant failed anywhere.
 One run each, so small gaps are noise.
 
 ## What the real model found, and what changed

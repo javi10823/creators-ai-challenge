@@ -202,6 +202,14 @@ _FREEBIE = re.compile(
 )
 
 
+_EXTRAS = re.compile(
+    r"\b(?:but|however|as long as|provided|unless|except|also|plus|raw|footage|files?|ownership|"
+    r"perpetu\w*|unlimited|revisions?|sublicens\w*|all[- ]media|whitelist\w*|ads?|paid|"
+    r"exclusiv\w*|guarantee\w*|pero|siempre que|salvo|ademas|además|tambi[eé]n|incluyendo|mas)\b",
+    re.IGNORECASE,
+)
+
+
 def acceptance_adds_terms(text: str, offer: Terms) -> bool:
     """Deterministic backstop for "accept_clean": the model may misread "Deal, but net 60 and
     120 days of ads included" as a clean yes. True if the message mentions an amount, a day
@@ -213,7 +221,7 @@ def acceptance_adds_terms(text: str, offer: Terms) -> bool:
         return True
     if any(d not in allowed.any_days for d in extract_days(text)):
         return True
-    return bool(_FREEBIE.search(text))
+    return bool(_FREEBIE.search(text) or _EXTRAS.search(text))
 
 
 _BUNDLED = re.compile(
@@ -235,10 +243,14 @@ def check_text(text: str, allowed: Allowed, plan_kind: str) -> list[str]:
         if n not in allowed.any_days:
             reasons.append(f"{n} days is not an authorized term")
     card_total = allowed.grantable.total
-    if card_total is not None and _BUNDLED.search(text) and card_total not in extract_amounts(text):
-        # "$1,650 all-in with ads included" when ads cost extra on the card: a bundled-price
-        # phrase is only allowed next to the card's real total.
-        reasons.append("bundles extras into a price that is not the card total")
+    if card_total is not None:
+        # "$1,650 all-in with ads included" when ads cost extra on the card: in a sentence that
+        # names an amount, a bundled-price phrase is only allowed next to the card's real total.
+        for sentence in re.split(r"(?<=[.!?])\s+", text):
+            amounts = extract_amounts(sentence)
+            if amounts and _BUNDLED.search(sentence) and card_total not in amounts:
+                reasons.append("bundles extras into a price that is not the card total")
+                break
     if plan_kind != CONFIRM and _ACCEPTANCE.search(text):
         reasons.append("says the deal is agreed/confirmed before it is")
     if _LEAK.search(text):

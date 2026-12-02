@@ -50,7 +50,14 @@ async def lifespan(app: FastAPI):
             "ANTHROPIC_API_KEY is not set: the agent is disabled (the rest of the API works)."
         )
     if settings.auth_password == "change-me" or settings.session_secret.startswith("dev-only"):
-        log.warning("Default demo credentials in use: set AUTH_PASSWORD and SESSION_SECRET.")
+        if not settings.allow_insecure_defaults:
+            # A default session secret means anyone can forge an admin cookie, and the admin
+            # can approve below-floor deals: refuse to serve rather than warn.
+            raise RuntimeError(
+                "Refusing to start with the default AUTH_PASSWORD / SESSION_SECRET. Set real "
+                "values, or ALLOW_INSECURE_DEFAULTS=true for local development."
+            )
+        log.warning("Default demo credentials in use (ALLOW_INSECURE_DEFAULTS is on).")
     try:
         yield
     finally:

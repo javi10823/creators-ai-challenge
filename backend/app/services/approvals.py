@@ -58,7 +58,7 @@ async def grant_approval(
     from app.models import Conversation
 
     conv = await session.get(Conversation, esc.conversation_id)
-    _, profile = await get_current_profile(session, conv.creator_id)
+    version, profile = await get_current_profile(session, conv.creator_id)
     commitments = await load_commitments(session, conv.creator_id)
     if not approvable(terms, profile, commitments, today):
         raise ApprovalError(
@@ -74,6 +74,19 @@ async def grant_approval(
             "the rules changed since this request was shown; the creator has not seen: "
             + ", ".join(sorted(needed - shown))
         )
+    seen_version = esc.proposal.get("profile_version")
+    if seen_version is not None and seen_version != version:
+        # The profile was edited after the creator was shown this request. Even when the same
+        # codes still apply, their numbers (a floor, a limit) may differ from what she read.
+        shown_pairs = {(r.get("code"), r.get("message")) for r in (esc.reasons or [])}
+        now_pairs = {
+            (v.code.value, v.message) for v in ev.violations if v.kind == Kind.NEEDS_APPROVAL
+        }
+        if now_pairs - shown_pairs:
+            raise ApprovalError(
+                "the creator's rules were edited after this request was shown; "
+                "it needs a fresh look before it can be approved"
+            )
     covers = sorted(needed)
     approval = Approval(
         creator_id=conv.creator_id,

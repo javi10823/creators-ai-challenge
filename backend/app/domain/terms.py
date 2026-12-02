@@ -134,8 +134,12 @@ def terms_hash(terms: Terms) -> str:
     return hashlib.sha256(canonical_json(terms).encode()).hexdigest()
 
 
-def missing_for_commit(terms: Terms) -> list[str]:
-    """Fields that must be known before an offer or agreement can exist."""
+def missing_for_commit(
+    terms: Terms, *, closing: bool = False, need_go_live: bool = False
+) -> list[str]:
+    """Fields that must be known before an offer or agreement can exist. The go-live date is
+    needed to CLOSE (an agreement must say when), and earlier only when a rule depends on it
+    (a minimum lead time); a priced offer without a date is still a real, checked offer."""
     missing: list[str] = []
     if not terms.lines:
         missing.append("lines")
@@ -153,7 +157,7 @@ def missing_for_commit(terms: Terms) -> list[str]:
         missing.append("exclusivity.category")
     if terms.net_days is None:
         missing.append("net_days")
-    if terms.go_live is None:
+    if terms.go_live is None and (closing or need_go_live):
         missing.append("go_live")
     if terms.content_language is None:
         missing.append("content_language")

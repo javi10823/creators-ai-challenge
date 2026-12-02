@@ -581,7 +581,8 @@ async def test_two_bad_drafts_fall_back_to_the_safe_template(make_runner, lucia)
         )
     )
     last = (await msgs(lucia))[-1]
-    assert last.kind == "offer_card" and "card below" in last.content and "$" not in last.content
+    assert last.kind == "offer_card" and "card below" in last.content
+    assert "$1,650 in total" in last.content  # the total comes from the card, by code
     async with session_scope() as s:
         assert (
             await s.scalar(
@@ -748,3 +749,46 @@ async def test_the_creators_answer_reaches_the_brand_even_if_the_drafts_fail_the
         )
     await runner.process(answer.id)
     assert (await msgs(lucia))[-1].content == f"I checked with Lucía: {note}"
+
+
+async def test_a_yes_to_an_undated_offer_asks_for_the_date_and_closes_nothing(make_runner, lucia):
+    """The priced offer goes out without a go-live date. An agreement must say when, so a clean
+    yes does not close: the agent asks for the date (the final card carries it)."""
+    runner, llms = await make_runner()
+    script_first_offer(llms)
+    llms.negotiator.script.clear()
+    llms.negotiator.script += [
+        call("get_creator_profile"),
+        call("price_terms", lines=[x.model_dump() for x in REEL_STORIES]),
+        call(
+            "propose_terms",
+            terms=draft("1650.00", REEL_STORIES, go_live=None),
+            rationale="Open at list.",
+        ),
+    ]
+    assert await runner.process(
+        await lucia.first("Hi! Glow Skincare, $800 for a Reel plus a story set.")
+    ) == {"sent": "offer"}
+    llms.structured.script.append(
+        understanding(intent="accept_clean", refers_to_current_offer=True)
+    )
+    llms.writer.script.append(say("Great, which date should the content go live?"))
+    result = await runner.process(await lucia.say("Deal, let's do it."))
+    assert result == {"sent": "ask"}
+    async with session_scope() as s:
+        assert (
+            await s.scalar(
+                select(Agreement).where(Agreement.conversation_id == lucia.conversation_id)
+            )
+            is None
+        )
+    assert (await conv_of(lucia)).status != "closed"
+
+
+async def test_holding_messages_are_capped_per_escalation(make_runner, lucia):
+    runner, llms = await make_runner()
+    await escalate_below_floor(runner, llms, lucia)  # sends the first holding message
+    for text in ("Any news?", "Hello??", "Please answer!!"):
+        assert await runner.process(await lucia.say(text)) == {"queued_until_creator_answers": True}
+    waits = [m for m in await msgs(lucia) if m.kind == "wait"]
+    assert len(waits) == 2  # the one sent with the escalation + one reassurance, not a thread

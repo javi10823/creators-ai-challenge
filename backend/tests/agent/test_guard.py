@@ -203,3 +203,18 @@ def test_a_bundled_price_must_be_the_card_total_when_ads_cost_extra():
     # with no extras on the card, the phrase is harmless
     plain = allowed_for(ctx(), lucia_terms(content_fee=D("1650")))
     assert check_text("$1,650, usage not included.", plain, "offer") == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Deal, and include the raw files too.",
+        "Ok but we need ownership of the content.",
+        "Dale, pero con derechos perpetuos incluidos.",
+        "Accepted, plus unlimited revisions.",
+    ],
+)
+def test_an_acceptance_that_adds_non_numeric_terms_is_not_clean(text):
+    from app.agent.guard import acceptance_adds_terms
+
+    assert acceptance_adds_terms(text, OFFER)

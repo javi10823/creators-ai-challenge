@@ -17,13 +17,13 @@ from typing import Any
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.types import Command
 from psycopg_pool import AsyncConnectionPool
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.agent import templates
 from app.agent.graph import Deps, build_graph
 from app.agent.tracing import Tracer
 from app.db import session_scope
-from app.models import Conversation, Creator, Escalation, Input
+from app.models import Conversation, Creator, Escalation, Input, Message
 from app.services.approvals import ApprovalError
 from app.services.conversations import add_message
 from app.services.escalations import get_escalation
@@ -99,7 +99,7 @@ class AgentRunner:
             conv = await s.get(Conversation, conversation_id, populate_existing=True)
             creator = await s.get(Creator, conv.creator_id)
             pending = await s.scalar(
-                select(Escalation.id)
+                select(Escalation)
                 .where(
                     Escalation.conversation_id == conversation_id, Escalation.status == "pending"
                 )
@@ -107,17 +107,35 @@ class AgentRunner:
             )
             waiting = pending is not None
             first = creator.name.split()[0]
-        if waiting:
-            # The creator has not answered yet: keep the message, reassure the brand, and
-            # leave the paused run alone. The message is picked up when the run resumes.
-            async with session_scope() as s:
-                await add_message(
-                    s,
-                    conversation_id,
-                    role="agent",
-                    kind="wait",
-                    content=templates.render("wait", "en", first=first),
+            lang = ((pending.proposal or {}).get("language") if pending else None) or "en"
+            waits = 0
+            if pending is not None:
+                waits = (
+                    await s.scalar(
+                        select(func.count())
+                        .select_from(Message)
+                        .where(
+                            Message.conversation_id == conversation_id,
+                            Message.kind == "wait",
+                            Message.created_at >= pending.created_at,
+                        )
+                    )
+                    or 0
                 )
+        if waiting:
+            # The creator has not answered yet: keep the message and leave the paused run alone;
+            # it is picked up when the run resumes. Reassure the brand in its own language, but
+            # at most twice per escalation (the first goes out with the escalation itself), so a
+            # pushy brand does not get a thread of identical robot replies.
+            if waits < 2:
+                async with session_scope() as s:
+                    await add_message(
+                        s,
+                        conversation_id,
+                        role="agent",
+                        kind="wait",
+                        content=templates.render("wait", lang, first=first),
+                    )
             return {"queued_until_creator_answers": True}
 
         thread_id = f"{conversation_id}:{input_id}:{attempt}"

@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     brand_username: str = "brand"
     brand_password: str = ""
     session_secret: str = "dev-only-change-me"
+    # Start with the default credentials only when this is explicitly on (local development).
+    allow_insecure_defaults: bool = False
 
     # Cost guard: brand messages allowed per hour for the whole demo.
     max_messages_per_hour: int = 120

@@ -61,13 +61,17 @@ def require_admin(request: Request) -> str:
     return sess["u"]
 
 
-def _throttle(ip: str) -> None:
-    """5 attempts per minute per address: enough to stop guessing, never in a human's way."""
+def _throttle(key: str, limit: int = 5) -> None:
+    """`limit` attempts per minute per key (address, and separately user name, since an address
+    header can be spoofed): enough to stop guessing, never in a human's way."""
     now = time.monotonic()
-    window = _attempts[ip]
+    if len(_attempts) > 5000:  # bounded memory: drop keys whose window has emptied
+        for k in [k for k, w in _attempts.items() if not w or now - w[-1] > 60]:
+            del _attempts[k]
+    window = _attempts[key]
     while window and now - window[0] > 60:
         window.popleft()
-    if len(window) >= 5:
+    if len(window) >= limit:
         raise ApiError(429, "too_many_attempts", "Too many sign-in attempts. Wait a minute.")
     window.append(now)
 
@@ -76,6 +80,7 @@ def _throttle(ip: str) -> None:
 async def login(body: LoginRequest, request: Request, response: Response) -> UserResponse:
     settings = get_settings()
     _throttle(request.client.host if request.client else "unknown")
+    _throttle("user:" + body.username.casefold()[:64], limit=10)
     role = None
     for name, pw, r in (
         (settings.auth_username, settings.auth_password, "admin"),

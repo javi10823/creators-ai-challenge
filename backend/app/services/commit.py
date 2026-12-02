@@ -276,7 +276,7 @@ async def commit_agreement(
     version, profile = await get_current_profile(session, conv.creator_id)
     commitments = await load_commitments(session, conv.creator_id)
     approvals = await load_approvals(session, conversation_id)
-    auth = authorize(terms, profile, commitments, approvals, today)
+    auth = authorize(terms, profile, commitments, approvals, today, closing=True)
     if not auth.ok:
         return _reject("not_authorized", auth)
 

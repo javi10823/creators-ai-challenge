@@ -181,3 +181,22 @@ async def test_profile_save_refuses_to_overwrite_a_newer_version():
         with pytest.raises(StaleProfileError):
             await save_profile_version(s, cid, profile, expected_version=v)  # editor still on v
         assert (await s.scalars(select(Offer))).all() == []
+
+
+async def test_an_approval_is_refused_when_the_profile_changed_what_the_creator_read():
+    """She saw "below your floor" with the old floor. The floor was raised since: same code,
+    different number. The approval must not cover a request she did not read."""
+    async with session_scope() as s:
+        conv = await new_conversation(s)
+        esc = await _escalation(s, conv, lucia_terms(content_fee=D("900")))
+        version, profile = await get_current_profile(s, conv.creator_id)
+        esc.proposal = {**esc.proposal, "profile_version": version}
+        rate_card = [
+            i.model_copy(update={"floor": i.list_price}) if i.key == "ig_reel" else i
+            for i in profile.rate_card
+        ]
+        await save_profile_version(
+            s, conv.creator_id, profile.model_copy(update={"rate_card": rate_card}), version
+        )
+        with pytest.raises(ApprovalError, match="edited after"):
+            await grant_approval(s, escalation_id=esc.id, today=TODAY)

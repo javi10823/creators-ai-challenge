@@ -14,3 +14,14 @@ def test_strip_emoji_removes_them_and_keeps_the_text():
     assert strip_emoji("Sin emojis acá") == "Sin emojis acá"
     assert forbids_emoji("Direct and professional, dry humor, no emojis.")
     assert not forbids_emoji("Warm and upbeat, the occasional emoji.")
+
+
+def test_offer_fallback_template_carries_the_card_total_in_the_brands_language():
+    from decimal import Decimal
+
+    from app.agent import templates
+
+    en = templates.render("offer", "en", first="Lu", total=Decimal("2145.00"))
+    es = templates.render("offer", "es", first="Lu", total=Decimal("2145.50"))
+    assert "$2,145 in total" in en and "USD 2.145,50" in es
+    assert "$" not in templates.render("offer", "en", first="Lu")  # no card, no number

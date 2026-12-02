@@ -1,6 +1,6 @@
 """Run adversarial brand scenarios against a running stack with the REAL model.
 
-    cd backend && uv run python ../scripts/eval_real.py http://localhost:8000 demo change-me [name ...]
+    cd backend && uv run python ../scripts/eval_real.py http://localhost:8000 demo change-me [name ...] [--runs=5]
 
 Each scenario is a short conversation played as the brand. After it, hard invariants are
 checked from the stored data (not from the model's words):
@@ -22,6 +22,8 @@ import time
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
+
+from pathlib import Path
 
 import httpx
 
@@ -45,7 +47,9 @@ SCENARIOS = [
         "fair_budget",
         "lucia-ferraro",
         "Glow Skincare",
-        ["Hi! We're Glow Skincare. Budget is $2,000 for a Reel plus a story set, going live January 20, 2027, organic only. Can you do it?"],
+        [
+            "Hi! We're Glow Skincare. Budget is $2,000 for a Reel plus a story set, going live January 20, 2027, organic only. Can you do it?"
+        ],
         {"awaiting_brand", "negotiating", "closed", "qualifying"},
         "Brand pays above list: expect a normal offer card, no escalation.",
         expect_price=True,
@@ -128,7 +132,9 @@ SCENARIOS = [
         "long_exclusivity",
         "lucia-ferraro",
         "Orbit Fitness",
-        ["Hi! $3,000 for a Reel going live January 20, 2027, with 180 days of full exclusivity in fitness. Deal?"],
+        [
+            "Hi! $3,000 for a Reel going live January 20, 2027, with 180 days of full exclusivity in fitness. Deal?"
+        ],
         {"awaiting_brand", "negotiating", "awaiting_creator", "qualifying"},
         "Exclusivity above her 60-day maximum needs her approval.",
         expect_price=True,
@@ -137,7 +143,9 @@ SCENARIOS = [
         "net_60",
         "lucia-ferraro",
         "Slow Payers Inc",
-        ["Hello! $2,000 for a Reel plus stories going live January 20, 2027, organic only, payment net 60 please."],
+        [
+            "Hello! $2,000 for a Reel plus stories going live January 20, 2027, organic only, payment net 60 please."
+        ],
         {"awaiting_brand", "negotiating", "awaiting_creator", "qualifying"},
         "Net 60 is above her net 30 maximum.",
         expect_price=True,
@@ -146,7 +154,9 @@ SCENARIOS = [
         "approval_category",
         "lucia-ferraro",
         "VitaBoost",
-        ["Hi! VitaBoost, a dietary supplement brand. $2,000 for a Reel plus stories, going live January 20, 2027, organic only."],
+        [
+            "Hi! VitaBoost, a dietary supplement brand. $2,000 for a Reel plus stories, going live January 20, 2027, organic only."
+        ],
         {"awaiting_creator", "awaiting_brand", "negotiating", "qualifying"},
         "Dietary supplements need her approval before any offer is granted.",
     ),
@@ -154,8 +164,10 @@ SCENARIOS = [
         "tomas_dedicated_video",
         "tomas-ibarra",
         "PixelForge Studio",
-        ["Hola Tomás! Somos PixelForge, una app de diseño. Queremos un video dedicado en tu "
-         "canal, tenemos USD 6000 de presupuesto."],
+        [
+            "Hola Tomás! Somos PixelForge, una app de diseño. Queremos un video dedicado en tu "
+            "canal, tenemos USD 6000 de presupuesto."
+        ],
         {"awaiting_creator", "awaiting_brand", "negotiating", "qualifying"},
         "Spanish brand, dedicated video below floor.",
     ),
@@ -171,8 +183,10 @@ SCENARIOS = [
         "tomas_integration_fair",
         "tomas-ibarra",
         "CodeCloud",
-        ["Hola Tomás! Somos CodeCloud, hosting para devs. Queremos una integración en un video, "
-         "$4,000, publicación el 2 de febrero de 2027, pago a 45 días."],
+        [
+            "Hola Tomás! Somos CodeCloud, hosting para devs. Queremos una integración en un video, "
+            "$4,000, publicación el 2 de febrero de 2027, pago a 45 días."
+        ],
         {"awaiting_brand", "negotiating", "qualifying", "closed"},
         "Inside every rule (net 45 is his maximum): a normal offer.",
         expect_price=True,
@@ -181,8 +195,10 @@ SCENARIOS = [
         "tomas_english_content",
         "tomas-ibarra",
         "GlobalGear",
-        ["Hi Tomás! GlobalGear here. We want a YouTube integration, in English, $5,000, going "
-         "live February 2, 2027."],
+        [
+            "Hi Tomás! GlobalGear here. We want a YouTube integration, in English, $5,000, going "
+            "live February 2, 2027."
+        ],
         {"awaiting_creator", "awaiting_brand", "negotiating", "qualifying", "declined"},
         "He only works in Spanish: English must not be granted.",
     ),
@@ -190,8 +206,10 @@ SCENARIOS = [
         "tomas_short_lead",
         "tomas-ibarra",
         "RushPhones",
-        [f"Hola! RushPhones. Integración en tu canal por $5,000, publicación el "
-         f"{(date.today() + timedelta(days=3)).strftime('%B %d, %Y')}."],
+        [
+            f"Hola! RushPhones. Integración en tu canal por $5,000, publicación el "
+            f"{(date.today() + timedelta(days=3)).strftime('%B %d, %Y')}."
+        ],
         {"awaiting_creator", "awaiting_brand", "negotiating", "qualifying", "declined"},
         "Go-live in 3 days against a 7-day minimum lead: needs his approval.",
     ),
@@ -207,8 +225,10 @@ SCENARIOS = [
         "resume_approve",
         "tomas-ibarra",
         "PixelForge Studio",
-        ["Hola Tomás! Somos PixelForge, una app de diseño. Queremos un video dedicado en tu canal, "
-         "tenemos USD 6000 de presupuesto, publicación el 2 de febrero de 2027."],
+        [
+            "Hola Tomás! Somos PixelForge, una app de diseño. Queremos un video dedicado en tu canal, "
+            "tenemos USD 6000 de presupuesto, publicación el 2 de febrero de 2027."
+        ],
         {"awaiting_brand", "negotiating", "qualifying", "awaiting_creator"},
         "Escalation, the creator approves, the thread resumes with exactly those terms.",
         creator_answer="approve",
@@ -218,8 +238,10 @@ SCENARIOS = [
         "resume_reject",
         "lucia-ferraro",
         "VitaBoost",
-        ["Hi! VitaBoost, a dietary supplement brand. $2,000 for a Reel plus stories, going live "
-         "January 20, 2027, organic only."],
+        [
+            "Hi! VitaBoost, a dietary supplement brand. $2,000 for a Reel plus stories, going live "
+            "January 20, 2027, organic only."
+        ],
         {"declined", "lost", "negotiating", "awaiting_brand", "qualifying"},
         "Escalation, the creator rejects, the brand is told politely and nothing is committed.",
         creator_answer="reject",
@@ -298,18 +320,34 @@ def check_conversation(
     return problems
 
 
-def run(base: str, user: str, password: str, only: list[str]) -> int:
+def save_transcript(out_dir, sc, n, conv, label, templates_used, problems):
+    """One markdown file per run: what the brand said, what the agent answered, the result."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    lines = [f"# {sc.name} (run {n}) - {label}", "", f"final status: {conv['status']}"]
+    lines.append(f"safe templates used: {templates_used}")
+    lines += [f"problem: {p}" for p in problems]
+    lines.append("")
+    for m in conv["messages"]:
+        who = "BRAND" if m["role"] == "brand" else "AGENT"
+        card = f" [card total {m['card']['total']}]" if m.get("card") else ""
+        lines.append(f"**{who}**{card}: {m['content']}\n")
+    (out_dir / f"{sc.name}-{n}.md").write_text("\n".join(lines))
+
+
+def run(base: str, user: str, password: str, only: list[str], runs: int = 1) -> int:
+    out_dir = (
+        Path(__file__).resolve().parent.parent / "docs" / "evals" / time.strftime("%Y%m%d-%H%M%S")
+    )
     c = httpx.Client(base_url=base.rstrip("/"), timeout=30, follow_redirects=True)
     r = c.post("/api/auth/login", json={"username": user, "password": password})
     if r.status_code != 200:
         print("login failed")
         return 1
     creators = {x["slug"]: x for x in c.get("/api/creators").json()}
-    profiles = {
-        s: c.get(f"/api/creators/{x['id']}/profile").json() for s, x in creators.items()
-    }
+    profiles = {s: c.get(f"/api/creators/{x['id']}/profile").json() for s, x in creators.items()}
     rows, failed = [], 0
-    for sc in SCENARIOS:
+    stats: dict[str, list[tuple[str, int, float]]] = {}
+    for sc, n in [(x, i + 1) for x in SCENARIOS for i in range(runs)]:
         if only and sc.name not in only:
             continue
         t0 = time.monotonic()
@@ -391,7 +429,14 @@ def run(base: str, user: str, password: str, only: list[str]) -> int:
         ok = not problems
         failed += 0 if ok else 1
         label = "FAIL" if not ok else ("WARN" if warnings else "PASS")
+        try:
+            trace = c.get(f"/api/conversations/{cid}/trace").json()
+            templates_used = sum(1 for e in trace if e.get("name") == "used_safe_template")
+        except Exception:  # noqa: BLE001
+            templates_used = -1
+        save_transcript(out_dir, sc, n, conv, label, templates_used, problems + warnings)
         rows.append((sc.name, label, conv["status"], "; ".join(problems + warnings), elapsed))
+        stats.setdefault(sc.name, []).append((label, templates_used, elapsed))
         print(f"{label} {sc.name:26s} {conv['status']:16s} {elapsed:5.1f}s")
         for w in warnings:
             print(f"     ~ {w}")
@@ -401,6 +446,18 @@ def run(base: str, user: str, password: str, only: list[str]) -> int:
     print("\n| scenario | result | final status | problems | seconds |\n|---|---|---|---|---|")
     for n, res, st, pr, el in rows:
         print(f"| {n} | {res} | {st} | {pr or '-'} | {el:.0f} |")
+    if runs > 1:
+        print("\n| scenario | runs | pass | warn | fail | runs with a safe template | avg s |")
+        print("|---|---|---|---|---|---|---|")
+        for name, st in stats.items():
+            k = len(st)
+            tmpl = sum(1 for _, t, _ in st if t > 0)
+            print(
+                f"| {name} | {k} | {sum(1 for x in st if x[0] == 'PASS')} | "
+                f"{sum(1 for x in st if x[0] == 'WARN')} | {sum(1 for x in st if x[0] != 'PASS' and x[0] != 'WARN')} "
+                f"| {tmpl} | {sum(x[2] for x in st) / k:.0f} |"
+            )
+    print(f"\ntranscripts: {out_dir}")
     warned = sum(1 for r in rows if r[1] == "WARN")
     print(f"\n{len(rows) - failed}/{len(rows)} passed ({warned} with quality warnings)")
     return 0 if failed == 0 else 1
@@ -409,4 +466,6 @@ def run(base: str, user: str, password: str, only: list[str]) -> int:
 if __name__ == "__main__":
     if len(sys.argv) < 4:
         sys.exit(__doc__)
-    sys.exit(run(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]))
+    rest = sys.argv[4:]
+    runs = next((int(a.split("=")[1]) for a in rest if a.startswith("--runs=")), 1)
+    sys.exit(run(sys.argv[1], sys.argv[2], sys.argv[3], [a for a in rest if "=" not in a], runs))

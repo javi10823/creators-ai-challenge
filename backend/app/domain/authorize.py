@@ -43,6 +43,7 @@ def authorize(
     commitments: list[Commitment],
     approvals: list[ApprovalView],
     today: date,
+    closing: bool = False,
 ) -> Authorization:
     h = terms_hash(terms)
     ev = evaluate(terms, profile, commitments, today)
@@ -60,7 +61,9 @@ def authorize(
         else:
             used.add(cover.id)
 
-    incomplete = missing_for_commit(terms)
+    incomplete = missing_for_commit(
+        terms, closing=closing, need_go_live=profile.rules.min_lead_days is not None
+    )
     ok = not blocked and not uncovered and not ev.need_info and not incomplete
     return Authorization(
         ok=ok,
@@ -81,5 +84,6 @@ def approvable(
 ) -> bool:
     """Is it meaningful to ask the creator to approve exactly these terms? Not if they hit a
     BLOCK (she already decided) or are incomplete (nothing exact to approve)."""
-    a = authorize(terms, profile, commitments, [], today)
+    # An approval is bound to exact terms, so the date must already be in them.
+    a = authorize(terms, profile, commitments, [], today, closing=True)
     return not a.blocked and not a.incomplete and not a.need_info

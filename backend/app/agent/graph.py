@@ -334,10 +334,19 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
         terms = ctx.offer_terms
         if terms is None or ctx.offer_id is None:
             return {"route": "negotiate"}
-        auth = authorize(terms, ctx.profile, ctx.commitments, ctx.approvals, ctx.today)
+        auth = authorize(
+            terms, ctx.profile, ctx.commitments, ctx.approvals, ctx.today, closing=True
+        )
         await tr.emit(
             "decision", "authorize_before_close", output={"ok": auth.ok, "reasons": auth.reasons}
         )
+        if auth.incomplete == ["go_live"] and not auth.blocked and not auth.uncovered:
+            # A yes to a priced offer that has no date yet: an agreement must say when, and the
+            # terms are hashed, so the date goes into a NEW card. Ask for it; nothing closes.
+            note = "The brand accepted the price. Ask for the go-live date for the final card."
+            action = {"type": "ask", "missing": ["go_live"], "note": note}
+            stage = {"kind": "ask", "facts": {"missing": ["go_live"], "note": note}}
+            return {"action": action, "stage": stage, "route": "reply"}
         if not auth.ok:
             action = {
                 "type": "escalate",
@@ -394,6 +403,7 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
                 first=ctx.creator_first_name,
                 missing=(facts or {}).get("missing"),
                 note=creator_words or "",
+                total=terms.total() if kind == "offer" and terms is not None else None,
             )
             await tr.emit(
                 "decision", "used_safe_template", output={"kind": kind, "reasons": feedback}
@@ -486,6 +496,8 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
                 extra={
                     "recommendation": action.get("recommendation"),
                     "request": action.get("request"),
+                    "language": state.get("language", "en"),
+                    "profile_version": ctx.profile_version,
                 },
             )
             text = templates.render(

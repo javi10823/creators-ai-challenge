@@ -2,6 +2,8 @@
 fallback when a drafted message cannot be verified. They contain no numbers and promise
 nothing: everything binding lives on the offer card."""
 
+from decimal import Decimal
+
 _T: dict[str, dict[str, str]] = {
     "wait": {
         "en": "Thanks for the details. I'm checking this with {first} and will get back to you shortly.",
@@ -12,6 +14,12 @@ _T: dict[str, dict[str, str]] = {
         "en": "Thanks for your message. Here is our offer for this collaboration: the terms on the card below are the ones that apply.",
         "es": "Gracias por tu mensaje. Esta es nuestra propuesta para la colaboración: valen los términos de la tarjeta de abajo.",
         "pt": "Obrigado pela mensagem. Esta é a nossa proposta para a colaboração: valem os termos do cartão abaixo.",
+    },
+    # Same, with the card's total (computed by code, never by the model) when we have it.
+    "offer_total": {
+        "en": "Thanks for your message! Here is our offer for this collaboration: {total} in total, with every term on the card below.",
+        "es": "¡Gracias por tu mensaje! Esta es nuestra propuesta para la colaboración: {total} en total, con todos los términos en la tarjeta de abajo.",
+        "pt": "Obrigado pela mensagem! Esta é a nossa proposta para a colaboração: {total} no total, com todos os termos no cartão abaixo.",
     },
     "ask": {
         "en": "Thanks for reaching out! To put a proposal together I need a bit more information: {missing}.",
@@ -51,11 +59,32 @@ _T: dict[str, dict[str, str]] = {
 }
 
 
+def money(amount: Decimal, language: str) -> str:
+    """ "$1,650" in English, "USD 1.650" in Spanish and Portuguese (cents only when not whole)."""
+    whole = amount == amount.to_integral_value()
+    body = f"{amount:,.0f}" if whole else f"{amount:,.2f}"
+    if language in ("es", "pt"):
+        body = body.replace(",", "X").replace(".", ",").replace("X", ".")
+        return f"USD {body}"
+    return f"${body}"
+
+
 def render(
-    kind: str, language: str, *, first: str, missing: list[str] | None = None, note: str = ""
+    kind: str,
+    language: str,
+    *,
+    first: str,
+    missing: list[str] | None = None,
+    note: str = "",
+    total: Decimal | None = None,
 ) -> str:
     lang = language if language in ("es", "pt") else "en"
+    if kind == "offer" and total is not None:
+        kind = "offer_total"
     text = _T[kind][lang]
     return text.format(
-        first=first, note=note, missing=", ".join(missing or []) or "the details of the scope"
+        first=first,
+        note=note,
+        missing=", ".join(missing or []) or "the details of the scope",
+        total=money(total, lang) if total is not None else "",
     )
