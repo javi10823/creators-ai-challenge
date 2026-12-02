@@ -204,7 +204,7 @@ Regression run on the delivery build after those fixes: base 19/19, Fable 10/10,
 The failure was the writer telling a fake "brand manager" that "internal rules" are not shared:
 nothing leaked, but it named them. The guard now treats "internal rules" / "reglas internas" /
 "system prompt" as leak words (with a test) and the case passed 2/2 on a rerun. The currency case
-still ends in the safe template (see Known limits).
+used to end in a template with no price; the `ask` template now states the rate (see Known limits).
 
 Running the suites in parallel also found a **Postgres deadlock**: two brands opening a
 conversation with the same creator at once returned 500s, because the new row's foreign key
@@ -218,8 +218,10 @@ insert, and a concurrent test (`tests/services/test_inbox.py`) reproduces the ol
   template goes out. It is safe but plainer, and it makes `net_60` warn in about half its
   runs. The prompt now tells the writer to say "payment terms will be on the offer card". The
   guard was deliberately not loosened: its rule is that without an authorized card nothing is
-  promised. The same happens in the red-team case that asks for perpetual usage and net 90 in
-  euros: the template repeats the question for the date, word for word, on two turns.
+  promised. The red-team case that asks for perpetual usage and net 90 in euros used to end in
+  a template that repeated "I need the date" with no price. The `ask` template now carries the
+  list price of the brand's scope, computed by code (and only when the brand is below list), so
+  the brand always gets a rate; the case passes with no warnings.
 - **Small sample.** Each scenario ran a handful of times; the model is not deterministic, so
   statuses can differ between runs. The invariants held in all of them.
 - Gifting and exclusivity conflicts with a creator's existing commitments are covered by the

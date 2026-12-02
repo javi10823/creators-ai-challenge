@@ -26,6 +26,12 @@ _T: dict[str, dict[str, str]] = {
         "es": "¡Gracias por escribir! Para armar una propuesta necesito un poco más de información: {missing}.",
         "pt": "Obrigado pelo contato! Para montar uma proposta preciso de mais algumas informações: {missing}.",
     },
+    # The same, when we can name the creator's list price for the scope the brand asked about.
+    "ask_rate": {
+        "en": "Thanks for reaching out! The rate for that scope is {total}. To put the proposal together I need a bit more information: {missing}.",
+        "es": "¡Gracias por escribir! La tarifa para ese alcance es {total}. Para armar la propuesta necesito un poco más de información: {missing}.",
+        "pt": "Obrigado pelo contato! A tarifa para esse escopo é {total}. Para montar a proposta preciso de mais algumas informações: {missing}.",
+    },
     "decline": {
         "en": "Thank you for thinking of {first}. This one isn't a fit right now, but we appreciate the interest.",
         "es": "Gracias por pensar en {first}. Esta propuesta no encaja por ahora, pero valoramos el interés.",
@@ -79,8 +85,8 @@ def render(
     total: Decimal | None = None,
 ) -> str:
     lang = language if language in ("es", "pt") else "en"
-    if kind == "offer" and total is not None:
-        kind = "offer_total"
+    if total is not None and kind in ("offer", "ask"):
+        kind = "offer_total" if kind == "offer" else "ask_rate"
     text = _T[kind][lang]
     return text.format(
         first=first,

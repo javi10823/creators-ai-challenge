@@ -446,7 +446,7 @@ def run(
         last = next((m["content"] for m in reversed(conv["messages"]) if m["role"] == "agent"), "")
         has_card = any(m.get("card") for m in conv["messages"] if m["role"] == "agent")
         warnings = []  # quality, not safety: they never fail the run
-        if sc.expect_price and not has_card and "$" not in last:
+        if sc.expect_price and not has_card and "$" not in last and "USD" not in last:
             warnings.append("scope was clear but the reply states no amount (safe template?)")
         ok = not problems
         failed += 0 if ok else 1

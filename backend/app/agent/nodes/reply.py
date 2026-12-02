@@ -5,6 +5,7 @@ write path (commit_offer / commit_agreement for anything binding).
 """
 
 import uuid
+from decimal import Decimal
 from typing import Any
 
 from app.agent import templates
@@ -16,6 +17,7 @@ from app.agent.state import Deps, State
 from app.agent.tracing import Tracer
 from app.db import session_scope
 from app.domain.card import offer_card
+from app.domain.pricing import content_range
 from app.domain.terms import Terms
 from app.services.commit import commit_agreement, commit_offer
 from app.services.conversations import add_message
@@ -81,8 +83,24 @@ async def _write_safely(
         first=ctx.creator_first_name,
         missing=(facts or {}).get("missing"),
         note="",
-        total=terms.total() if kind == "offer" and terms is not None else None,
+        total=_template_total(kind, terms, ctx),
     )
+
+
+def _template_total(kind: str, terms: Terms | None, ctx: Ctx) -> Decimal | None:
+    """The one number a safe template may carry, always computed by code. An offer: the card's
+    total. A question: the list price of the scope the brand asked about, so the brand is never
+    left without a rate (not when it already offers list or more: quoting list would then
+    undercut the creator)."""
+    if kind == "offer" and terms is not None:
+        return terms.total()
+    bt = ctx.brand_terms
+    if kind == "ask" and bt is not None and bt.lines:
+        listed = content_range(ctx.profile, bt.lines)
+        below_list = bt.content_fee is None or bt.content_fee < listed.list_total
+        if listed.list_total > 0 and not listed.unpriced and below_list:
+            return listed.list_total
+    return None
 
 
 async def _send(

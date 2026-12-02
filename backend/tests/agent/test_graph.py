@@ -219,6 +219,25 @@ async def test_a_question_may_restate_the_offer_on_the_table(make_runner, lucia)
     assert (await msgs(lucia))[-1].content.startswith("The card stays at $1,650")
 
 
+@pytest.mark.parametrize(("budget", "quoted"), [("800.00", True), ("2000.00", False)])
+async def test_a_question_that_falls_back_to_the_template_still_names_the_rate(
+    make_runner, lucia, budget, quoted
+):
+    """Real-model eval (currency case): three asks in a row fell back to "I need the date"
+    with no price at all. The template now states the list price of the brand's scope,
+    computed by code, unless the brand already offers more than list."""
+    runner, llms = await make_runner()
+    llms.structured.script.append(
+        understanding(terms=TermsDraft(lines=REEL_STORIES, content_fee=budget, category="skincare"))
+    )
+    llms.negotiator.script.append(call("ask_brand", missing=["go_live"], note="dates"))
+    llms.writer.script += [say("Her floor is $900, so which date?")] * 3  # every draft leaks
+    await runner.process(await lucia.first(f"Reel and stories, budget ${budget}."))
+    last = (await msgs(lucia))[-1].content
+    assert "go_live" in last and "floor" not in last
+    assert ("$1,650" in last) is quoted
+
+
 async def test_every_step_is_traced_including_tools_guard_and_commit(make_runner, lucia):
     runner, llms = await make_runner()
     script_first_offer(llms)
