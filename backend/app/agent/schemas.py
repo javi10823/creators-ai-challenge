@@ -62,6 +62,9 @@ class Understanding(BaseModel):
     # ISO code of the currency the brand's amounts are in. Rate cards are in USD, so code
     # ignores any amount in another currency instead of reading "€1,200" as $1,200.
     currency: str = "USD"
+    # True when the brand priced each piece ("1,200 per Reel"): content_fee is then that
+    # per-piece figure, and code (never the model) multiplies it by the number of pieces.
+    fee_per_deliverable: bool = False
     evidence: list[Quote] = []
     spam_reason: str | None = None
     summary: str = ""

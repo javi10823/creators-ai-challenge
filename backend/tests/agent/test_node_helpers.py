@@ -4,8 +4,9 @@ from decimal import Decimal
 
 import pytest
 
-from app.agent.nodes.common import ground, language_of, numbers_in
+from app.agent.nodes.common import ground, language_of, numbers_in, per_piece_to_total
 from app.agent.nodes.negotiate import _stage_for
+from app.domain.terms import Line
 from tests.helpers import lucia_terms
 
 
@@ -64,3 +65,14 @@ def test_stage_for_maps_each_action_and_escalate_goes_to_the_creator():
     ask = _stage_for({"type": "ask", "missing": ["go_live"], "note": "n"})
     assert ask == {"kind": "ask", "facts": {"missing": ["go_live"], "note": "n"}}
     assert _stage_for({"type": "escalate"}) is None
+
+
+def test_per_piece_price_times_pieces():
+    three = lucia_terms(content_fee=Decimal("1200"), lines=(Line(key="ig_reel", quantity=3),))
+    assert per_piece_to_total(three).content_fee == Decimal("3600.00")
+    one = lucia_terms(content_fee=Decimal("1200"))
+    assert per_piece_to_total(one).content_fee == Decimal("1200.00")
+    mixed = lucia_terms(
+        content_fee=Decimal("500"), lines=(Line(key="ig_reel"), Line(key="tiktok_video"))
+    )
+    assert per_piece_to_total(mixed).content_fee == Decimal("1000.00")

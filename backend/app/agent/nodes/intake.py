@@ -8,7 +8,14 @@ from typing import Any
 from app.agent import templates
 from app.agent.context import Ctx, load_ctx
 from app.agent.guard import acceptance_adds_terms
-from app.agent.nodes.common import conversation_id, finish, ground, language_of, without_fees
+from app.agent.nodes.common import (
+    conversation_id,
+    finish,
+    ground,
+    language_of,
+    per_piece_to_total,
+    without_fees,
+)
 from app.agent.schemas import Understanding, draft_to_terms
 from app.agent.state import Deps, State
 from app.agent.tracing import Tracer
@@ -71,6 +78,9 @@ async def _record(ctx: Ctx, u: Understanding, tr: Tracer) -> tuple[str, Terms | 
                 )
             if new is not None:
                 new = ground(new, [m.content for m in ctx.messages if m.role == "brand"])
+            if new is not None and u.fee_per_deliverable:
+                new = per_piece_to_total(new)
+                await tr.emit("decision", "per_piece_fee", output={"content_fee": new.content_fee})
         intent = await _check_acceptance(ctx, intent, new, tr)
         msg.intent = intent
         msg.refers_offer_id = ctx.offer_id if (u.refers_to_current_offer and ctx.offer_id) else None

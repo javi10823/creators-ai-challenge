@@ -1,11 +1,12 @@
 """The deterministic half of the guard, and how grants are compared with the card."""
 
+import uuid
 from datetime import date
 from decimal import Decimal
 
 import pytest
 
-from app.agent.context import Ctx
+from app.agent.context import Ctx, MsgView
 from app.agent.guard import (
     Allowed,
     allowed_for,
@@ -22,7 +23,7 @@ from tests.helpers import D, lucia_terms
 OFFER = lucia_terms(lines=[Line(key="ig_reel"), Line(key="ig_stories_3")], content_fee=D("1650"))
 
 
-def ctx(brand_terms=None, past=None, first_offer=None) -> Ctx:
+def ctx(brand_terms=None, past=None, first_offer=None, brand_said=()) -> Ctx:
     return Ctx(
         conversation_id=None,
         creator_id=None,
@@ -33,7 +34,10 @@ def ctx(brand_terms=None, past=None, first_offer=None) -> Ctx:
         first_brand_offer=first_offer,
         profile_version=1,
         profile=LUCIA,
-        messages=[],
+        messages=[
+            MsgView(id=uuid.uuid4(), seq=i, role="brand", kind="text", content=t)
+            for i, t in enumerate(brand_said, 1)
+        ],
         brand_terms=brand_terms,
         offer_id=None,
         offer_terms=None,
@@ -272,3 +276,18 @@ def test_saying_you_checked_with_the_creator_is_fine_once_she_was_asked():
     assert not any(
         "consulted" in r for r in check_text("I checked with her: it works.", a, "offer")
     )
+
+
+def test_a_figure_the_brand_wrote_may_be_quoted_back_but_not_granted():
+    """Live UI case: the brand wrote "1,200 total, so 400 each" and every draft that answered
+    "that would be $400 per Reel" was refused, so the brand got the safe template."""
+    said = "Sorry: the 1,200 is the total for the three Reels, so 400 each."
+    a = allowed_for(ctx(brand_said=[said]), lucia_terms(content_fee=D("3600")))
+    text = "That would be $400 per Reel, below Lucía's rate; the offer stays at $3,600."
+    assert check_text(text, a, "offer") == []
+    assert D("400") not in a.card.money  # quotable, never grantable
+
+
+def test_a_brand_amount_in_euros_is_not_quotable_as_dollars():
+    a = allowed_for(ctx(brand_said=["Budget is €2400 total"]), lucia_terms(content_fee=D("1650")))
+    assert check_text("Your $2,400 budget is below the card.", a, "offer") != []

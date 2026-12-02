@@ -8,8 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Conversation, Input, Message
-from app.services.conversations import add_message
-from app.services.profile import FRESH
+from app.services.conversations import add_message, lock_conversation
+from app.services.profile import FRESH, lock_creator
 
 
 async def get_input(session: AsyncSession, input_id: uuid.UUID) -> Input | None:
@@ -45,6 +45,9 @@ async def start_conversation(
         ):
             raise InputConflict(str(existing.id))
         return conv0, existing
+    # Lock order is creator first, BEFORE any insert: the new row's foreign key share-locks
+    # the creator, and two such transactions then deadlock on the creator lock.
+    await lock_creator(session, creator_id)
     conv = Conversation(creator_id=creator_id, brand_name=brand_name.strip(), status="new")
     session.add(conv)
     await session.flush()
@@ -70,6 +73,7 @@ async def submit_brand_message(
         if existing.payload.get("text") != text:
             raise InputConflict(str(existing.id))
         return existing, None
+    await lock_conversation(session, conversation_id)  # before the insert (see above)
     inp = Input(
         id=input_id,
         conversation_id=conversation_id,

@@ -59,6 +59,13 @@ _OTHER_CURRENCY = re.compile(
     r"(?:€|£|¥|\b(?:EUR|GBP|euros?)\b)\s?\d|\d[\d.,]*\s?[kK]?\s?(?:€|£|¥|\b(?:EUR|GBP|euros?)\b)",
     re.IGNORECASE,
 )
+# A whole amount written in another currency ("€1.2k", "2.400 EUR"). Rate cards are in USD,
+# so such an amount is never a USD figure, whatever the model reads.
+FOREIGN_AMOUNT = re.compile(
+    r"(?:€|£|¥|\b(?:EUR|GBP|JPY|euros?|libras?)\b)\s?\d[\d.,]*(?:\s?[kK]\b)?"
+    r"|\d[\d.,]*(?:\s?[kK])?\s?(?:€|£|¥|\b(?:EUR|GBP|JPY|euros?|libras?)\b)",
+    re.IGNORECASE,
+)
 _DAYS = re.compile(r"(\d+)\s*[- ]?\s*(days?|d[ií]as?|months?|meses|weeks?|semanas?)", re.IGNORECASE)
 _NET = re.compile(r"\bnet\s*(\d+)\b", re.IGNORECASE)
 _YEAR = re.compile(r"^(19|20)\d\d$")
@@ -193,6 +200,11 @@ def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
         a.brand_money |= {v for v in (bt_.content_fee, bt_.total()) if v is not None}
         if not authorized:  # naming what they asked about is not granting it
             card.keys |= {line.key for line in ctx.brand_terms.lines}
+    for m in ctx.messages:  # the brand's own figures, as written ("so 400 each"): quotable only
+        if m.role == "brand":
+            said = set(extract_amounts(FOREIGN_AMOUNT.sub(" ", m.content)))
+            a.money |= said
+            a.brand_money |= said
     if ctx.first_brand_offer:
         a.money.add(Decimal(ctx.first_brand_offer))
         a.brand_money.add(Decimal(ctx.first_brand_offer))

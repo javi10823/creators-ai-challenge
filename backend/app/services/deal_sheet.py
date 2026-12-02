@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.card import offer_card
 from app.domain.terms import Terms
 from app.models import Conversation, DealSheet, Offer
+from app.services.conversations import lock_conversation
 from app.services.profile import FRESH, Profiles
 
 
@@ -29,6 +30,9 @@ async def get_brand_terms(session: AsyncSession, conversation_id: uuid.UUID) -> 
 async def save_brand_terms(
     session: AsyncSession, conversation_id: uuid.UUID, terms: Terms, summary: str = ""
 ) -> None:
+    # Locks before the insert: a new row's foreign key share-locks the conversation, and a
+    # concurrent writer holding the creator lock would then deadlock with us.
+    await lock_conversation(session, conversation_id)
     row = await session.get(DealSheet, conversation_id, populate_existing=True)
     data: dict[str, Any] = dict(row.data) if row else {}
     data["brand_terms"] = terms.model_dump(mode="json")

@@ -162,6 +162,39 @@ async def test_low_offer_is_worked_then_the_deal_closes_with_the_uplift(make_run
     assert (await conv_of(lucia)).status == "closed"
 
 
+async def test_a_price_per_piece_is_multiplied_by_code(make_runner, lucia):
+    """Live UI case: "1,200 per Reel" for three Reels was stored as a $1,200 total."""
+    runner, llms = await make_runner()
+    three_reels = [LineDraft(key="ig_reel", quantity=3)]
+    llms.structured.script.append(
+        understanding(
+            fee_per_deliverable=True,
+            terms=TermsDraft(lines=three_reels, content_fee="1200.00", category="fitness"),
+        )
+    )
+    llms.negotiator.script.append(call("ask_brand", missing=["go_live"], note="dates"))
+    llms.writer.script.append(say("Thanks! Which dates do you have in mind?"))
+    await runner.process(await lucia.first("3 Reels, we can do 1,200 per Reel."))
+    async with session_scope() as s:
+        row = await s.scalar(select(Conversation).where(Conversation.id == lucia.conversation_id))
+        assert row.first_brand_offer == Decimal("3600.00")
+
+
+async def test_a_question_does_not_take_the_offer_off_the_table(make_runner, lucia):
+    """Real-model eval: the brand repeated "$300?", the agent held the card and asked whether a
+    smaller scope would do, and the conversation dropped from awaiting_brand to qualifying."""
+    runner, llms = await make_runner()
+    script_first_offer(llms, brand_fee="300")
+    await runner.process(await lucia.first("We have $300 for one Reel and a story set."))
+    assert (await conv_of(lucia)).status == "awaiting_brand"
+
+    llms.structured.script.append(understanding(intent="counter"))
+    llms.negotiator.script.append(call("ask_brand", missing=["budget"], note="smaller scope?"))
+    llms.writer.script.append(say("The card stands. Would a single Reel suit you better?"))
+    await runner.process(await lucia.say("That's all we have. Can you do it for $300?"))
+    assert (await conv_of(lucia)).status == "awaiting_brand"
+
+
 async def test_every_step_is_traced_including_tools_guard_and_commit(make_runner, lucia):
     runner, llms = await make_runner()
     script_first_offer(llms)

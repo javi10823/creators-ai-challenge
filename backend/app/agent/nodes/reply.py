@@ -107,6 +107,8 @@ async def _send(
         else:  # ask / decline / relay: nothing binding, a plain message
             await add_message(s, cid, role="agent", content=text)
             status = {"decline": "declined", "ask": "qualifying"}.get(kind)
+            if kind == "ask" and ctx.offer_id is not None:
+                status = None  # a question does not take our card off the table
             extra: dict[str, Any] = {}
             if kind == "decline":
                 extra["filtered_reason"] = f"declined: {(stage.get('facts') or {}).get('reason')}"

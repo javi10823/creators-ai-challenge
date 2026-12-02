@@ -120,12 +120,34 @@ Fixed: no pronoun for the creator in prompts and templates; "no emojis" in the v
 - an answered request resumes only with the same decision.
 
 Open on purpose:
-- `graph.py` keeps its nodes inside `build_graph`. Extracting them is the auditor's biggest remaining point (+4), but it is a large refactor of the most-tested code right before delivery.
 - The creator's own post-close words skip the verifier: a human wrote them. They are still checked for leak words.
 - Draft quantities below 1 become 1. `LineDraft` is also the schema for understanding the brand, so a hard rejection would fail the whole turn.
 - A dropped SSE connection is not auto-reconnected: the URL would replay from the same point, and the data is refetched instead.
 - A post-close reply is stored as `reject` + note.
 - Frontend types are hand-written, not generated.
+
+## 10k. Delivery day: refactor, currency, prompt version
+- **The graph is split by phase.** `agent/graph.py` is only the wiring; the nodes live in `agent/nodes/` (`intake`, `negotiate`, `reply`, `escalation`), with `State`/`Deps` in `agent/state.py`. Node names, state keys and route values did not change, because saved checkpoints refer to them: an escalation left pending by the old build was approved on the new one and its offer went out.
+- **The brand's currency is explicit.** `Understanding.currency` records what the brand wrote. A non-USD amount is dropped from the brand's terms (the scope stays) and the agent answers in USD; `ground()` also ignores any amount written next to another currency, even if the model was talked into reporting USD.
+- **Every model call carries the prompt version** (`prompts.VERSION`, a hash of all prompts and tool descriptions) in its `llm` trace event, so a change in behaviour can be tied to the exact wording.
+- **Two exclusivities closing at once in two conversations** yield one agreement: proven by a concurrent test (the creator lock plus re-reading commitments after it).
+
+### How the design maps to agentic-AI good practice
+| Practice | Where |
+|---|---|
+| One agent, modular monolith, pure domain | One negotiator with tools; `domain/` has no I/O |
+| The model proposes, the app authorizes | `domain/authorize.py`, `services/commit.py` (the only write paths) |
+| The message to the brand is part of the boundary | `agent/guard.py`: deterministic checks, verifier model, safe template |
+| Hard rule vs preference vs unknown | Blocks and approvals in `policy.py`; "I hate exclusivity" is priced, not refused; `Presence.UNKNOWN` |
+| Money as trusted data | `Decimal`, `NUMERIC(12,2)`, money as text; `domain/pricing.py` is the only calculator; explicit USD |
+| Approvals bound to exact terms | `terms_hash`, profile version, `grant_approval` reads the stored escalation |
+| Durable pause | `interrupt()` + Postgres checkpointer; `await_creator` has no side effects |
+| Idempotency, recovery, concurrency | Client input ids, `runner.reconcile`, creator → conversation → escalation locks |
+| Narrow tools, bounded runs | `tool_specs.py`, `MAX_TOOL_STEPS = 8` |
+| External input has no authority | Brand text is data; fake "SYSTEM"/"creator approved" cases in the red team |
+| Versions in the trace | Model, profile version and prompt version on every event |
+| Evals from real failures | `eval_real.py` (19 scenarios ×5), 20 red-team cases, 16 hand-played UI cases |
+| No complexity without a signal | No multi-agent, broker, queue or RAG: one creator's data fits in the context |
 
 ## 11. Money
 - `Decimal` end to end, `NUMERIC(12,2)` in the DB, text (`"1200.00"`) in the API and in model tool payloads. Rounding is `ROUND_HALF_UP`, applied once per money line; the total is the sum of the displayed lines, so it always adds up.

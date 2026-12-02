@@ -49,11 +49,10 @@ Esta es tu tabla para el "cambio en vivo". Los cambios típicos caen en un solo 
 | Cambiar cómo se calcula un recargo o descuento | `domain/pricing.py` | `tests/domain/test_pricing.py` |
 | Que algo nuevo pida aprobación | `domain/policy.py`: un `Code` nuevo + el chequeo en `evaluate` | `test_policy.py` + `test_authorize.py` |
 | Cambiar el tono o la estrategia de negociación | `agent/prompts.py` | escenarios guionados |
-| Agregar una herramienta | `agent/tools.py` | test de herramientas |
+| Agregar una herramienta | `agent/tool_specs.py` (contrato) + `agent/toolbox.py` (qué hace) | `tests/agent/test_toolbox.py` |
+| Cambiar un paso del agente | `agent/nodes/<fase>.py`: `intake` (leer a la marca), `negotiate` (elegir la jugada y cerrar), `reply` (redactar, guard, commit), `escalation` (preguntar al creador y aplicar su respuesta). `agent/graph.py` solo los conecta | `tests/agent/test_graph.py` |
 | Cambiar el modelo o el esfuerzo | variables `LLM_MODEL` / `LLM_EFFORT` (sin código) | — |
 | Cambiar cómo se ordena el inbox | `domain/inbox_score.py` | test de scoring |
-
-*(`domain/` ya existe; `agent/` se crea en el bloque 3.)*
 
 ## 5. Las decisiones, explicadas
 
@@ -91,6 +90,29 @@ Para ver qué hizo el agente en cada paso hay dos capas:
 **Lo que tenés que hacer vos** (no puedo crear la cuenta por vos): entrá a smith.langchain.com, creá una cuenta gratis, andá a Settings → API keys, generá una clave y pegala en `.env` como `LANGSMITH_API_KEY=...` con `LANGSMITH_TRACING=true`. En el deploy va igual, como variable de entorno del servidor. Mientras no lo hagas, el agente funciona igual con la traza propia.
 
 Se construye junto con el grafo (bloque 3), no al final, porque agregarla después obliga a tocar cada nodo.
+
+## 5c. Tu documento de buenas prácticas, mapeado al código
+
+Para cuando te pregunten "¿cómo aplicaste buenas prácticas de IA agéntica?". Cada fila es una frase y un archivo.
+
+| Principio (tu documento) | Dónde está |
+|---|---|
+| §1 Un agente, monolito modular, dominio puro | Un negociador con herramientas; `domain/` sin I/O; el grafo partido por fase en `agent/nodes/` |
+| §2 El modelo propone, la app autoriza | `domain/authorize.py` y `services/commit.py` (únicas puertas de escritura) |
+| §2 El mensaje a la marca también es frontera | `agent/guard.py`: chequeos determinísticos, verificador y plantilla segura |
+| §2 Restricción ≠ preferencia ≠ incertidumbre | Bloqueos y aprobaciones en `policy.py`; "odio la exclusividad" se cobra, no se niega; `Presence.UNKNOWN` |
+| §3 Plata como dato confiable | `Decimal`, `NUMERIC(12,2)`, montos como texto; `domain/pricing.py` único calculador |
+| §3 Moneda explícita | `Understanding.currency`: un monto en euros no se lee como dólares (ni aunque el modelo diga USD: `ground()` ignora montos con otra moneda) |
+| §4 Aprobación atada a términos exactos | `terms_hash`, versión del perfil, `grant_approval` lee la escalación guardada |
+| §4 Pausa durable | `interrupt()` + checkpoint en Postgres; `await_creator` sin efectos |
+| §5 Idempotencia, recuperación, concurrencia | Ids de input del cliente, `runner.reconcile`, locks creador → conversación → escalación; test de dos exclusividades que cierran a la vez (sale un solo acuerdo) |
+| §6 Herramientas acotadas | `tool_specs.py`, `MAX_TOOL_STEPS = 8`; sin RAG (los datos de un creador entran en el contexto) |
+| §7 Entrada externa sin autoridad | El texto de la marca es dato; casos red-team con "SYSTEM:" y "la creadora ya aprobó" |
+| §7 Versiones en la traza | Modelo, versión de perfil y **versión de prompts** (`prompts.VERSION`) en cada evento `llm` |
+| §8 Evals desde fallas reales | `eval_real.py` (19 escenarios ×5), 20 casos red-team, 16 casos jugados a mano en la UI |
+| §9 No sumar complejidad sin señal | Sin multiagente, broker, colas ni RAG; explicado en `DECISIONS.md` §12 |
+
+**El refactor del día de entrega, en una frase:** `graph.py` quedó solo con el cableado y cada fase está en su archivo. Los nombres de nodos, claves del estado y rutas no cambiaron, porque los checkpoints guardados los referencian. Se probó: una escalación que quedó pendiente con el código viejo se aprobó con el nuevo y la oferta salió.
 
 ## 6. Cómo se audita (para contarlo)
 

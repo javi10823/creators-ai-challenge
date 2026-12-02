@@ -5,7 +5,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from app.agent.guard import parse_amount
+from app.agent.guard import FOREIGN_AMOUNT, parse_amount
 from app.agent.state import State
 from app.agent.tracing import Tracer
 from app.domain.authorize import approvable
@@ -39,15 +39,6 @@ async def finish(
     await s.flush()
 
 
-# An amount written in another currency ("€1.2k", "2.400 EUR"). Rate cards are in USD, so
-# such an amount is never grounds for a USD fee, whatever the model reads.
-FOREIGN_AMOUNT = re.compile(
-    r"(?:€|£|¥|\b(?:EUR|GBP|JPY|euros?|libras?)\b)\s?\d[\d.,]*(?:\s?[kK]\b)?"
-    r"|\d[\d.,]*(?:\s?[kK])?\s?(?:€|£|¥|\b(?:EUR|GBP|JPY|euros?|libras?)\b)",
-    re.IGNORECASE,
-)
-
-
 def without_fees(terms: Terms) -> Terms:
     """The brand's terms with every money amount removed (the scope and dates stay)."""
     return terms.model_copy(
@@ -57,6 +48,15 @@ def without_fees(terms: Terms) -> Terms:
             "exclusivity": terms.exclusivity.model_copy(update={"fee": None}),
         }
     )
+
+
+def per_piece_to_total(terms: Terms) -> Terms:
+    """The brand priced each piece: the content fee is that price times the number of pieces.
+    Computed here, in code, from a figure the brand wrote (already grounded)."""
+    pieces = sum(line.quantity for line in terms.lines)
+    if terms.content_fee is None or pieces <= 1:
+        return terms
+    return terms.model_copy(update={"content_fee": terms.content_fee * pieces})
 
 
 def numbers_in(text: str) -> set[Decimal]:
