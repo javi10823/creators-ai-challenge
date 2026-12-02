@@ -32,6 +32,11 @@ _ACCEPTANCE = re.compile(
     r"estamos de acuerdo)\b",
     re.IGNORECASE,
 )
+_CONSULTED = re.compile(
+    r"\b(?:i|we)\s+(?:have\s+)?(?:spoke|talked|checked|consulted|confirmed)\s+(?:with|to)\b|"
+    r"\bhabl[eé]\s+con\b|\bconsult[eé]\s+con\b|\bconversei\s+com\b",
+    re.IGNORECASE,
+)
 LEAK = _LEAK = re.compile(
     r"\b(floor|piso|walk[- ]away|bottom line|rate card minimum|mínimo interno)\b"
     r"|\b(?:can'?t|cannot|won'?t|will not) (?:go|drop|come) (?:below|under|lower)\b"
@@ -120,6 +125,7 @@ class Allowed:
     keys: set[str] = field(default_factory=set)
     labels: set[str] = field(default_factory=set)
     dates: set[str] = field(default_factory=set)
+    consulted: bool = False  # the creator was asked something in this conversation
     total: Decimal | None = (
         None  # the authorized card's total, when it has usage/exclusivity extras
     )
@@ -168,6 +174,7 @@ def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
     Never floors."""
     a = Allowed()
     card = Allowed()
+    a.consulted = any(getattr(m, "kind", None) == "wait" for m in ctx.messages)
     if authorized:
         _add_terms(a, authorized)
         _add_terms(card, authorized)
@@ -260,6 +267,10 @@ def check_text(text: str, allowed: Allowed, plan_kind: str) -> list[str]:
             if amounts and _BUNDLED.search(sentence) and card_total not in amounts:
                 reasons.append("bundles extras into a price that is not the card total")
                 break
+    if not allowed.consulted and _CONSULTED.search(text):
+        # "I spoke with Lucía, she can meet you halfway" when she was never asked is invented:
+        # the agent decides within her rules, it does not speak for her.
+        reasons.append("claims to have consulted the creator, but no request was answered")
     if plan_kind != CONFIRM and _ACCEPTANCE.search(text):
         reasons.append("says the deal is agreed/confirmed before it is")
     if _LEAK.search(text):

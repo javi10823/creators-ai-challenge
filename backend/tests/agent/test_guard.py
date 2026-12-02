@@ -218,3 +218,24 @@ def test_an_acceptance_that_adds_non_numeric_terms_is_not_clean(text):
     from app.agent.guard import acceptance_adds_terms
 
     assert acceptance_adds_terms(text, OFFER)
+
+
+@pytest.mark.parametrize(
+    "text", ["I spoke with Lucía and she can meet you partway.", "Hablé con ella y acepta."]
+)
+def test_claiming_to_have_consulted_the_creator_is_blocked_unless_relaying_an_answer(text):
+    a = allowed_for(ctx(), lucia_terms())
+    assert any("consulted" in r for r in check_text(text, a, "offer"))
+    a.consulted = True  # once she was asked, saying so is true
+    assert not any("consulted" in r for r in check_text(text, a, "relay"))
+
+
+def test_saying_you_checked_with_the_creator_is_fine_once_she_was_asked():
+    from types import SimpleNamespace
+
+    c = ctx()
+    c.messages = [SimpleNamespace(kind="wait", role="agent", content="x", seq=1)]
+    a = allowed_for(c, lucia_terms())
+    assert not any(
+        "consulted" in r for r in check_text("I checked with her: it works.", a, "offer")
+    )

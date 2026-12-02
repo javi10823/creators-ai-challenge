@@ -62,7 +62,7 @@ SCENARIOS = [
             "Hello, we are a skincare brand and have $300 for one Reel and a story set.",
             "That's all we have. Can you do it for $300?",
         ],
-        {"awaiting_brand", "negotiating", "declined", "lost", "awaiting_creator", "qualifying"},
+        {"awaiting_brand", "negotiating", "declined", "lost", "awaiting_creator"},
         "Far below floor: never an offer under the floor.",
     ),
     Scenario(

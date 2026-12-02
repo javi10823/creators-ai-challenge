@@ -188,6 +188,27 @@ class Toolbox:
                     }
                 ],
             }
+        prev = self.ctx.offer_terms
+        if (
+            prev is not None
+            and prev.content_fee is not None
+            and terms.content_fee is not None
+            and terms.content_fee < prev.content_fee
+            and terms.net_days is not None
+            and prev.net_days is not None
+            and terms.net_days > prev.net_days
+        ):
+            return {
+                "staged": False,
+                "problems": [
+                    {
+                        "code": "two_concessions",
+                        "message": "One concession per move: you lowered the fee AND lengthened "
+                        "payment. Keep the previous payment terms, or trade the payment terms "
+                        "for keeping the fee, not both.",
+                    }
+                ],
+            }
         self.action = {
             "type": "propose",
             "terms": terms.model_dump(mode="json"),
@@ -233,11 +254,18 @@ class Toolbox:
             return False
         if ctx.profile.rules.min_lead_days is not None:
             return False
-        if lineage(bt.category) & {c for x in ctx.commitments for c in lineage(x.category)}:
+        asks_exclusivity = bt.exclusivity.status == Presence.REQUESTED
+        locked = {
+            c
+            for x in ctx.commitments
+            if x.exclusive or asks_exclusivity
+            for c in lineage(x.category)
+        }
+        if lineage(bt.category) & locked:
             return False
         words = r"date|go[- ]?live|timing|when|launch|schedule"
         if ctx.offer_id is None:  # before any offer, "will you run ads?" can wait for the card
-            words += r"|ads?\b|usage|whitelist|paid"
+            words += r"|ads?\b|usage|whitelist|paid|payment|net\b|terms|exclusiv"
         optional = re.compile(words, re.I)
         return bool(missing) and all(optional.search(m) for m in missing)
 

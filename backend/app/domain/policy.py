@@ -147,7 +147,15 @@ def evaluate(
         need.append("go_live_in_past")
     if terms.category and commitments:
         if terms.go_live is None:
-            theirs = {c for x in commitments for c in lineage(x.category)}
+            # A date can only matter if something exclusive is involved: a clash needs an
+            # exclusive side. Non-exclusive campaigns never block each other.
+            asks_exclusivity = terms.exclusivity.status == Presence.REQUESTED
+            theirs = {
+                c
+                for x in commitments
+                if x.exclusive or asks_exclusivity
+                for c in lineage(x.category)
+            }
             mine = set(lineage(terms.category))
             if terms.exclusivity.status == Presence.REQUESTED and terms.exclusivity.category:
                 mine |= lineage(terms.exclusivity.category)
