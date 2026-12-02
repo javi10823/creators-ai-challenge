@@ -188,6 +188,30 @@ def test_tomas_english_content_needs_approval_lucia_english_is_fine():
     assert evaluate(lucia_terms(content_language="en"), LUCIA, [], TODAY).violations == []
 
 
+@pytest.mark.parametrize("written", ["English", "english", "inglés", " EN "])
+def test_a_language_name_is_the_same_as_its_code(written):
+    """Live UI case: the model wrote "English" and a Reel for Lucía (who works in English) was
+    refused as outside her languages, so a simple deal was escalated."""
+    assert lucia_terms(content_language=written) == lucia_terms(content_language="en")
+    assert evaluate(lucia_terms(content_language=written), LUCIA, [], TODAY).violations == []
+    assert Code.CONTENT_LANGUAGE in codes(
+        evaluate(tomas_terms(content_language=written), TOMAS, [], TODAY)
+    )
+
+
+def test_an_unknown_language_still_needs_approval():
+    assert Code.CONTENT_LANGUAGE in codes(
+        evaluate(lucia_terms(content_language="French"), LUCIA, [], TODAY)
+    )
+
+
+def test_packaged_food_is_a_known_category_but_fast_food_stays_blocked():
+    assert evaluate(lucia_terms(category="packaged food"), LUCIA, [], TODAY).violations == []
+    assert Code.BLOCKED_CATEGORY in codes(
+        evaluate(lucia_terms(category="fast food"), LUCIA, [], TODAY)
+    )
+
+
 def test_gifting_needs_approval_and_skips_the_floor_check():
     t = lucia_terms(content_fee=D("0"), is_gifting=True)
     assert codes(evaluate(t, LUCIA, [], TODAY)) == {Code.GIFTING}

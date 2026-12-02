@@ -82,6 +82,36 @@ class Surcharge(BaseModel):
     _blank_category = field_validator("category", mode="before")(_blank_to_none)
 
 
+# Language names the model or a brand may write for a content language -> ISO code. Rules and
+# cards use codes; without this, "English" and "en" were different terms (and "English" was
+# "outside your languages" for a creator who works in English).
+LANGUAGE_CODES = {
+    "en": "en",
+    "english": "en",
+    "inglés": "en",
+    "ingles": "en",
+    "inglês": "en",
+    "es": "es",
+    "spanish": "es",
+    "español": "es",
+    "espanol": "es",
+    "castellano": "es",
+    "espanhol": "es",
+    "pt": "pt",
+    "portuguese": "pt",
+    "portugués": "pt",
+    "portugues": "pt",
+    "português": "pt",
+}
+
+
+def language_code(value: str | None) -> str | None:
+    """'English' -> 'en'. An unknown language is kept as written (and fails closed in policy)."""
+    if value is None:
+        return None
+    return LANGUAGE_CODES.get(value.strip().casefold(), value.strip())
+
+
 class Terms(BaseModel):
     """Immutable, collections included (tuples): to change terms you build new terms and get
     a new hash. JSON still carries arrays, so stored terms and hashes are unchanged."""
@@ -102,6 +132,11 @@ class Terms(BaseModel):
     non_standard: tuple[str, ...] = ()
 
     _blank_strings = field_validator("category", "content_language", mode="before")(_blank_to_none)
+
+    @field_validator("content_language")
+    @classmethod
+    def _language(cls, value: str | None) -> str | None:
+        return language_code(value)
 
     @field_validator("lines")
     @classmethod
