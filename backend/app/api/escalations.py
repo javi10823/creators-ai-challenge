@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, select
 
 from app.agent.interpret import interpret_instruction
-from app.api.auth import require_auth
+from app.api.auth import require_admin
 from app.api.errors import ApiError
 from app.api.tasks import ensure_running, runner_of
 from app.db import SessionDep, session_scope
@@ -20,7 +20,7 @@ from app.schemas import (
 from app.services import views
 from app.services.inbox import submit_creator_answer
 
-router = APIRouter(tags=["creator"], dependencies=[Depends(require_auth)])
+router = APIRouter(tags=["creator"], dependencies=[Depends(require_admin)])
 
 
 @router.get("/api/creators/{creator_id}/escalations", response_model=list[EscalationOut])

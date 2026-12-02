@@ -53,8 +53,10 @@ function Login({ onDone }: { onDone: () => void }) {
   )
 }
 
-function Shell({ onLogout }: { onLogout: () => void }) {
-  const route = useRoute()
+function Shell({ onLogout, isAdmin }: { onLogout: () => void; isAdmin: boolean }) {
+  const parsed = useRoute()
+  // A brand-role login only has the brand screen, whatever the URL says.
+  const route = isAdmin ? parsed : { ...parsed, view: 'brand' as const }
   const creators = useQuery({ queryKey: ['creators'], queryFn: () => get<Creator[]>('/api/creators') })
   const list = creators.data ?? []
   const current = list.find((c) => c.slug === route.creator) ?? list[0]
@@ -81,8 +83,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         <span className="logo">AI Talent Agent</span>
         <nav aria-label="Views">
           {navItem('brand', 'I am the brand')}
-          {navItem('creator', 'I am the creator')}
-          {navItem('inspector', 'Inspector')}
+          {isAdmin && navItem('creator', 'I am the creator')}
+          {isAdmin && navItem('inspector', 'Inspector')}
         </nav>
         <div className="who">
           {route.view !== 'inspector' && list.length > 0 && (
@@ -110,7 +112,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           ) : route.view === 'creator' ? (
             <CreatorView key={current.id} creator={current} tab={route.rest} />
           ) : (
-            <Brand key={current.id} creator={current} selected={route.rest} />
+            <Brand key={current.id} creator={current} selected={route.rest} canList={isAdmin} />
           )
         }
       </Query>
@@ -122,7 +124,7 @@ export default function App() {
   const qc = useQueryClient()
   const me = useQuery({
     queryKey: ['me'],
-    queryFn: () => get<{ username: string }>('/api/auth/me'),
+    queryFn: () => get<{ username: string; role: string }>('/api/auth/me'),
     retry: false,
   })
   if (me.isLoading) {
@@ -144,6 +146,7 @@ export default function App() {
   }
   return (
     <Shell
+      isAdmin={me.data?.role === 'admin'}
       onLogout={async () => {
         await post('/api/auth/logout')
         qc.clear()

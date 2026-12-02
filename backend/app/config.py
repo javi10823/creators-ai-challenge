@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     # Demo login (single shared account) and cookie signing.
     auth_username: str = "demo"
     auth_password: str = "change-me"
+    # Optional second login, role "brand": no approvals, profile or Inspector.
+    # Empty password = disabled.
+    brand_username: str = "brand"
+    brand_password: str = ""
     session_secret: str = "dev-only-change-me"
 
     # Cost guard: brand messages allowed per hour for the whole demo.

@@ -19,12 +19,22 @@ import { Badge, Empty, OfferCard, Query, Thinking } from './ui'
 import { toneOf } from './tone'
 
 /** The evaluator plays the brand here: pick a creator, start or continue a conversation. */
-export default function Brand({ creator, selected }: { creator: Creator; selected: string | null }) {
+export default function Brand({
+  creator,
+  selected,
+  canList,
+}: {
+  creator: Creator
+  selected: string | null
+  /** A brand-role login cannot read the creator's inbox: it only sees the conversation it opened. */
+  canList: boolean
+}) {
   const [started, setStarted] = useState<Submitted | undefined>()
   const inbox = useQuery({
     queryKey: ['inbox', creator.id],
     queryFn: () => get<Inbox>(`/api/creators/${creator.id}/inbox`),
     refetchInterval: 6000,
+    enabled: canList,
   })
   const open = (id: string | null) => go({ view: 'brand', creator: creator.slug, rest: id })
   const all: InboxItem[] = inbox.data ? [...inbox.data.items, ...inbox.data.filtered] : []
@@ -37,6 +47,7 @@ export default function Brand({ creator, selected }: { creator: Creator; selecte
           <button className="primary" onClick={() => open('new')}>
             New conversation
           </button>
+          {canList && (
           <Query q={inbox} empty={() => all.length === 0} emptyTitle="No conversations yet" emptyHint="Start one: you are the brand.">
             {() => (
               <ul className="list">
@@ -54,6 +65,7 @@ export default function Brand({ creator, selected }: { creator: Creator; selecte
               </ul>
             )}
           </Query>
+          )}
         </aside>
         {isNew ? (
           <NewConversation

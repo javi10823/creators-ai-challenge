@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 
-from app.api.auth import require_auth
+from app.api.auth import require_admin, require_auth
 from app.api.errors import ApiError
 from app.api.tasks import ensure_running, runner_of
 from app.config import get_settings
@@ -112,7 +112,11 @@ async def get_conversation(conversation_id: uuid.UUID, session: SessionDep) -> C
     return await views.conversation_detail(session, conversation_id)
 
 
-@router.get("/api/creators/{creator_id}/inbox", response_model=InboxOut)
+@router.get(
+    "/api/creators/{creator_id}/inbox",
+    response_model=InboxOut,
+    dependencies=[Depends(require_admin)],
+)
 async def get_inbox(creator_id: uuid.UUID, session: SessionDep) -> InboxOut:
     return await views.inbox(session, creator_id)
 

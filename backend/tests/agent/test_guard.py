@@ -186,3 +186,20 @@ def test_restating_the_offers_own_numbers_is_still_clean():
     from app.agent.guard import acceptance_adds_terms
 
     assert not acceptance_adds_terms("Deal at $1,650 with net 30.", OFFER)
+
+
+def test_a_bundled_price_must_be_the_card_total_when_ads_cost_extra():
+    from app.domain.terms import Presence, Surcharge
+
+    terms = lucia_terms(
+        content_fee=D("1650"),
+        usage=Surcharge(status=Presence.REQUESTED, days=30, fee=D("495")),
+    )
+    a = allowed_for(ctx(), terms)
+    bad = check_text("It is $1,650 all-in, with 30 days of ads included.", a, "offer")
+    assert any("bundles extras" in r for r in bad)
+    ok = check_text("$2,145 all-in, with 30 days of ads included.", a, "offer")
+    assert not any("bundles extras" in r for r in ok)
+    # with no extras on the card, the phrase is harmless
+    plain = allowed_for(ctx(), lucia_terms(content_fee=D("1650")))
+    assert check_text("$1,650, usage not included.", plain, "offer") == []

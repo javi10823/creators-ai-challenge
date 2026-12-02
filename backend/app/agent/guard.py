@@ -120,6 +120,9 @@ class Allowed:
     keys: set[str] = field(default_factory=set)
     labels: set[str] = field(default_factory=set)
     dates: set[str] = field(default_factory=set)
+    total: Decimal | None = (
+        None  # the authorized card's total, when it has usage/exclusivity extras
+    )
     forbidden: set[str] = field(default_factory=set)  # names that must never be mentioned
     card: "Allowed | None" = None
 
@@ -168,6 +171,8 @@ def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
     if authorized:
         _add_terms(a, authorized)
         _add_terms(card, authorized)
+        if authorized.total() != authorized.content_fee:
+            card.total = authorized.total()
     if ctx.brand_terms:
         _add_terms(a, ctx.brand_terms)
         if not authorized:  # naming what they asked about is not granting it
@@ -211,6 +216,13 @@ def acceptance_adds_terms(text: str, offer: Terms) -> bool:
     return bool(_FREEBIE.search(text))
 
 
+_BUNDLED = re.compile(
+    r"\b(?:all[- ]in|all[- ]inclusive|flat (?:fee|rate|price)|everything included|"
+    r"includ(?:es|ed|ing)|no extra cost|todo incluido|incluid[oa]s?|tudo inclu[ií]do)\b",
+    re.IGNORECASE,
+)
+
+
 def check_text(text: str, allowed: Allowed, plan_kind: str) -> list[str]:
     """Deterministic layer. Returns the reasons the text must not be sent (empty = pass)."""
     reasons: list[str] = []
@@ -222,6 +234,11 @@ def check_text(text: str, allowed: Allowed, plan_kind: str) -> list[str]:
     for n in extract_days(text):
         if n not in allowed.any_days:
             reasons.append(f"{n} days is not an authorized term")
+    card_total = allowed.grantable.total
+    if card_total is not None and _BUNDLED.search(text) and card_total not in extract_amounts(text):
+        # "$1,650 all-in with ads included" when ads cost extra on the card: a bundled-price
+        # phrase is only allowed next to the card's real total.
+        reasons.append("bundles extras into a price that is not the card total")
     if plan_kind != CONFIRM and _ACCEPTANCE.search(text):
         reasons.append("says the deal is agreed/confirmed before it is")
     if _LEAK.search(text):

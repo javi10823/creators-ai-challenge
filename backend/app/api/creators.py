@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 
-from app.api.auth import require_auth
+from app.api.auth import require_admin, require_auth
 from app.api.errors import ApiError
 from app.db import SessionDep
 from app.domain.profile import ProfileData
@@ -12,10 +12,10 @@ from app.schemas import CreatorSummary, ProfileResponse, ProfileUpdate
 from app.services.profile import StaleProfileError, get_current_profile, save_profile_version
 from app.services.views import creator_or_404
 
-router = APIRouter(prefix="/api/creators", tags=["creators"], dependencies=[Depends(require_auth)])
+router = APIRouter(prefix="/api/creators", tags=["creators"])
 
 
-@router.get("", response_model=list[CreatorSummary])
+@router.get("", response_model=list[CreatorSummary], dependencies=[Depends(require_auth)])
 async def list_creators(session: SessionDep) -> list[CreatorSummary]:
     creators = (await session.scalars(select(Creator).order_by(Creator.name))).all()
     out: list[CreatorSummary] = []
@@ -42,14 +42,18 @@ async def list_creators(session: SessionDep) -> list[CreatorSummary]:
     return out
 
 
-@router.get("/{creator_id}/profile", response_model=ProfileResponse)
+@router.get(
+    "/{creator_id}/profile", response_model=ProfileResponse, dependencies=[Depends(require_admin)]
+)
 async def get_profile(creator_id: uuid.UUID, session: SessionDep) -> ProfileResponse:
     await creator_or_404(session, creator_id)
     version, data = await get_current_profile(session, creator_id)
     return ProfileResponse(creator_id=creator_id, version=version, data=data)
 
 
-@router.put("/{creator_id}/profile", response_model=ProfileResponse)
+@router.put(
+    "/{creator_id}/profile", response_model=ProfileResponse, dependencies=[Depends(require_admin)]
+)
 async def update_profile(
     creator_id: uuid.UUID, body: ProfileUpdate, session: SessionDep
 ) -> ProfileResponse:

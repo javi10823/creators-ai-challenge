@@ -75,3 +75,6 @@ On startup: Lucía Ferraro (`@lu.moves`, fitness) and Tomás Ibarra (`TechConTom
 ## What is not built (and why)
 
 Out of scope by the brief: proactive pitching and everything after the close. Left out by choice: amendments to closed agreements, a settings screen for pasting an API key, multi-currency, real email. Reasons in [`DECISIONS.md`](DECISIONS.md).
+
+
+**Roles.** `AUTH_USERNAME`/`AUTH_PASSWORD` is the admin login (brand and creator screens, Inspector). Set `BRAND_PASSWORD` (and optionally `BRAND_USERNAME`, default `brand`) to enable a second login that can only play the brand: it cannot see the profile, approvals, inbox, Inspector or metrics.

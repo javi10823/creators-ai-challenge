@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.policy import Violation
 from app.domain.terms import Terms, terms_hash
 from app.models import Escalation
+from app.services.conversations import lock_conversation
 
 _NS = uuid.UUID("6f1b6c1e-6b7a-4a52-9c52-3f0c7f1f0a11")
 
@@ -32,6 +33,7 @@ async def upsert_escalation(
     thread_id: str,
     extra: dict[str, Any] | None = None,
 ) -> Escalation:
+    await lock_conversation(session, conversation_id)  # creator, then conversation, then this row
     existing = await session.get(Escalation, escalation_id, populate_existing=True)
     if existing is not None:
         return existing
@@ -66,7 +68,11 @@ def reasons_from(
 async def mark_answered(
     session: AsyncSession, escalation_id: uuid.UUID, decision: dict[str, Any]
 ) -> None:
-    esc = await session.get(Escalation, escalation_id, populate_existing=True)
+    esc = await session.get(Escalation, escalation_id)
+    if esc is None:
+        return
+    await lock_conversation(session, esc.conversation_id)  # same order as everywhere else
+    esc = await session.get(Escalation, escalation_id, populate_existing=True, with_for_update=True)
     if esc is not None and esc.status == "pending":
         esc.status = "answered"
         esc.answer = decision

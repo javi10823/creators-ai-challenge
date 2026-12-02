@@ -65,7 +65,7 @@ async def test_login_sets_a_signed_httponly_cookie_and_logout_clears_it():
         assert bad.status_code == 401 and bad.json()["code"] == "invalid_credentials"
         ok = await c.post("/api/auth/login", json={"username": "demo", "password": "change-me"})
         assert ok.status_code == 200 and "httponly" in ok.headers["set-cookie"].lower()
-        assert (await c.get("/api/auth/me")).json() == {"username": "demo"}
+        assert (await c.get("/api/auth/me")).json() == {"username": "demo", "role": "admin"}
         await c.post("/api/auth/logout")
         assert (await c.get("/api/auth/me")).status_code == 401
 
@@ -501,3 +501,32 @@ async def test_a_nul_character_from_the_brand_never_reaches_the_database(api):
     conv = (await api.get(f"/api/conversations/{s['conversation_id']}")).json()
     assert conv["brand_name"] == "Nul Brand"
     assert all("\x00" not in m["content"] for m in conv["messages"])
+
+
+async def test_brand_role_cannot_reach_creator_side(monkeypatch):
+    """A brand login can talk to the agent but never approve, read floors or the Inspector."""
+    auth._attempts.clear()
+    monkeypatch.setattr(get_settings(), "brand_password", "brand-pw")
+    app = create_app(with_lifespan=False)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        r = await c.post("/api/auth/login", json={"username": "brand", "password": "brand-pw"})
+        assert r.status_code == 200 and r.json()["role"] == "brand"
+        assert (await c.get("/api/creators")).status_code == 200  # names only
+        some = uuid.uuid4()
+        for method, path in (
+            ("GET", f"/api/creators/{some}/profile"),
+            ("PUT", f"/api/creators/{some}/profile"),
+            ("GET", f"/api/creators/{some}/escalations"),
+            ("GET", f"/api/creators/{some}/inbox"),
+            ("GET", f"/api/creators/{some}/agreements"),
+            ("POST", f"/api/escalations/{some}/answer"),
+            ("GET", f"/api/conversations/{some}/trace"),
+            ("GET", "/api/metrics"),
+        ):
+            r = await c.request(method, path, json={})
+            assert r.status_code == 403 and r.json()["code"] == "forbidden", (method, path)
+        # a disabled role (no password) cannot log in at all
+        monkeypatch.setattr(get_settings(), "brand_password", "")
+        auth._attempts.clear()
+        bad = await c.post("/api/auth/login", json={"username": "brand", "password": ""})
+        assert bad.status_code == 401
