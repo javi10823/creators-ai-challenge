@@ -20,6 +20,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.authorize import Authorization, authorize
+from app.domain.categories import canon
 from app.domain.compare import brand_is_strictly_better
 from app.domain.terms import Terms, terms_hash
 from app.models import Agreement, Message, Offer
@@ -69,6 +70,22 @@ async def record_brand_offer(
     return offer
 
 
+async def _brand_category(session: AsyncSession, conversation_id: uuid.UUID) -> str | None:
+    """The category of the brand's latest live offer, as extracted from its own words."""
+    offer = await session.scalar(
+        select(Offer)
+        .where(
+            Offer.conversation_id == conversation_id,
+            Offer.author == "brand",
+            Offer.superseded.is_(False),
+        )
+        .order_by(Offer.created_at.desc())
+        .limit(1)
+        .execution_options(**FRESH)
+    )
+    return (offer.terms or {}).get("category") if offer is not None else None
+
+
 async def commit_offer(
     session: AsyncSession,
     conversation_id: uuid.UUID,
@@ -90,6 +107,11 @@ async def commit_offer(
         return _reject("not_authorized", auth)
 
     h = auth.terms_hash
+    brand_cat = await _brand_category(session, conversation_id)
+    if brand_cat and (not terms.category or canon(terms.category) != canon(brand_cat)):
+        # The model chose the category of OUR offer. It must be the brand's category: filing a
+        # supplements brand under "fitness apps" would dodge the creator's approval rule.
+        return _reject("category_mismatch", auth)
     existing = await session.scalar(
         select(Offer)
         .where(

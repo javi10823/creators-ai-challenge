@@ -153,6 +153,16 @@ async def test_holding_the_same_terms_still_answers_the_brand():
         assert c.ok and c.message_id is None
 
 
+async def test_our_offer_must_carry_the_brands_own_category():
+    """The model must not re-file a supplements brand under a harmless category (§5.1)."""
+    async with session_scope() as s:
+        conv = await new_conversation(s)
+        await record_brand_offer(s, conv.id, lucia_terms(category="dietary supplement"))
+        res = await commit_offer(s, conv.id, lucia_terms(category="fitness apps"), "x", TODAY)
+        assert not res.ok and res.reason == "category_mismatch"
+        assert (await counts(s))["offers"] == 1  # only the brand's own record
+
+
 async def test_a_new_offer_supersedes_the_previous_one():
     async with session_scope() as s:
         conv = await new_conversation(s)

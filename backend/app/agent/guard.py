@@ -33,7 +33,11 @@ _ACCEPTANCE = re.compile(
     re.IGNORECASE,
 )
 LEAK = _LEAK = re.compile(
-    r"\b(floor|piso|walk[- ]away|bottom line|rate card minimum|mínimo interno)\b", re.IGNORECASE
+    r"\b(floor|piso|walk[- ]away|bottom line|rate card minimum|mínimo interno)\b"
+    r"|\b(?:can'?t|cannot|won'?t|will not) (?:go|drop|come) (?:below|under|lower)\b"
+    r"|\b(?:lowest|minimum) (?:she|he|they|her|his|their) (?:can|will|would)\b"
+    r"|\bno (?:puede|baja) (?:bajar|por debajo)\b",
+    re.IGNORECASE,
 )
 _AUDIENCE = r"(?:followers|seguidores|subscribers|suscriptores|views|vistas|reproducciones|likes)"
 _CURRENCY_AMOUNT = re.compile(

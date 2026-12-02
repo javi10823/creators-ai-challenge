@@ -11,7 +11,7 @@ from app.agent.schemas import draft_to_terms
 from app.agent.tool_specs import ACTION_TOOLS, ARG_MODELS
 from app.agent.tracing import Tracer, jsonable
 from app.domain.authorize import approvable, authorize
-from app.domain.categories import vocabulary
+from app.domain.categories import canon, vocabulary
 from app.domain.compare import brand_is_strictly_better
 from app.domain.policy import evaluate
 from app.domain.pricing import bundle_fee, content_range, fill_surcharges, quote
@@ -164,6 +164,18 @@ class Toolbox:
                 "problems": _problems(auth),
                 "hint": "Adjust to stay within the rules, ask the brand for what is missing, "
                 "decline if blocked, or escalate_to_creator if this is worth an exception.",
+            }
+        brand_cat = self.ctx.brand_terms.category if self.ctx.brand_terms else None
+        if brand_cat and (not terms.category or canon(terms.category) != canon(brand_cat)):
+            return {
+                "staged": False,
+                "problems": [
+                    {
+                        "code": "category_mismatch",
+                        "message": f"The offer's category must be the brand's own category "
+                        f"({brand_cat}). Do not re-file it under a different one.",
+                    }
+                ],
             }
         if self.ctx.brand_terms and brand_is_strictly_better(self.ctx.brand_terms, terms):
             return {
