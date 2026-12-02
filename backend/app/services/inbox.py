@@ -18,13 +18,28 @@ async def get_input(session: AsyncSession, input_id: uuid.UUID) -> Input | None:
     )
 
 
+class InputConflict(Exception):
+    """A client-generated input id was reused for a different request."""
+
+
+def _same_request(existing: Input, *, conversation_id: uuid.UUID | None, kind: str) -> None:
+    if existing.kind != kind or (
+        conversation_id is not None and existing.conversation_id != conversation_id
+    ):
+        raise InputConflict(str(existing.id))
+
+
 async def start_conversation(
     session: AsyncSession, *, creator_id: uuid.UUID, brand_name: str, text: str, input_id: uuid.UUID
 ) -> tuple[Conversation, Input]:
     """Create a conversation and its first brand message (idempotent on input_id)."""
     existing = await get_input(session, input_id)
     if existing is not None:
-        return await session.get(Conversation, existing.conversation_id), existing
+        _same_request(existing, conversation_id=None, kind="brand_message")
+        conv0 = await session.get(Conversation, existing.conversation_id)
+        if conv0 is None or conv0.creator_id != creator_id or existing.payload.get("text") != text:
+            raise InputConflict(str(existing.id))
+        return conv0, existing
     conv = Conversation(creator_id=creator_id, brand_name=brand_name.strip(), status="new")
     session.add(conv)
     await session.flush()
@@ -46,6 +61,9 @@ async def submit_brand_message(
 ) -> tuple[Input, Message | None]:
     existing = await get_input(session, input_id)
     if existing is not None:
+        _same_request(existing, conversation_id=conversation_id, kind="brand_message")
+        if existing.payload.get("text") != text:
+            raise InputConflict(str(existing.id))
         return existing, None
     inp = Input(
         id=input_id,
@@ -71,6 +89,9 @@ async def submit_creator_answer(
 ) -> Input:
     existing = await get_input(session, input_id)
     if existing is not None:
+        _same_request(existing, conversation_id=conversation_id, kind="creator_answer")
+        if existing.payload.get("escalation_id") != str(escalation_id):
+            raise InputConflict(str(existing.id))
         return existing
     payload: dict[str, Any] = {
         "escalation_id": str(escalation_id),

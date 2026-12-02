@@ -158,3 +158,31 @@ def test_a_relayed_answer_may_restate_what_the_creator_wrote():
 def test_acceptance_grant_only_when_closing():
     c = Claims(grants=[Grant(kind="acceptance", quote="we are agreed")])
     assert check_claims(c, Allowed(), "offer") and not check_claims(c, Allowed(), "confirm")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Deal, but net 60 and 120 days of ads included.",
+        "Deal, we accept at $1,400.",
+        "Deal! Can the ads be free of charge?",
+        "Dale, con 90 días de uso incluido.",
+    ],
+)
+def test_an_acceptance_that_adds_a_number_or_a_freebie_is_not_clean(text):
+    from app.agent.guard import acceptance_adds_terms
+
+    assert acceptance_adds_terms(text, OFFER)
+
+
+@pytest.mark.parametrize("text", ["Deal, let's do it.", "Perfect, accepted. Thanks!", "Dale, va."])
+def test_a_plain_yes_stays_clean(text):
+    from app.agent.guard import acceptance_adds_terms
+
+    assert not acceptance_adds_terms(text, OFFER)
+
+
+def test_restating_the_offers_own_numbers_is_still_clean():
+    from app.agent.guard import acceptance_adds_terms
+
+    assert not acceptance_adds_terms("Deal at $1,650 with net 30.", OFFER)

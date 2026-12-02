@@ -229,6 +229,27 @@ async def test_retrying_the_same_input_id_does_not_duplicate(api):
     assert [m["role"] for m in conv["messages"]] == ["brand", "agent"]
 
 
+async def test_reusing_an_input_id_for_a_different_request_is_a_conflict(api):
+    script_first_offer(api.llms)
+    shared = str(uuid.uuid4())
+    body = {
+        "creator_id": await creator_id(api),
+        "brand_name": "Glow Skincare",
+        "text": FIRST,
+        "input_id": shared,
+    }
+    a = (await api.post("/api/conversations", json=body)).json()
+    await stream(api, a)
+    # same id, different text -> refused, not silently answered with the old input
+    other = await api.post("/api/conversations", json={**body, "text": "A different message"})
+    assert other.status_code == 409 and other.json()["code"] == "input_id_conflict"
+    # same id on another conversation's message endpoint -> refused too
+    r = await api.post(
+        f"/api/conversations/{uuid.uuid4()}/messages", json={"text": FIRST, "input_id": shared}
+    )
+    assert r.status_code in (404, 409)
+
+
 # --------------------------------------------------------------------------- the creator
 async def escalate(api):
     api.llms.structured.script.append(

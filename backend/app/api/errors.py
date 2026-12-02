@@ -9,6 +9,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.services.inbox import InputConflict
+
 log = logging.getLogger("api")
 
 
@@ -33,6 +35,12 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error(_: Request, exc: ApiError) -> JSONResponse:
         return _json(exc.status, exc.code, exc.message, exc.details)
+
+    @app.exception_handler(InputConflict)
+    async def input_conflict(_: Request, exc: InputConflict) -> JSONResponse:
+        return _json(
+            409, "input_id_conflict", "That input id was already used for a different request."
+        )
 
     @app.exception_handler(RequestValidationError)
     async def validation(_: Request, exc: RequestValidationError) -> JSONResponse:

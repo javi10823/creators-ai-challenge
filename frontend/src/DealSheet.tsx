@@ -7,7 +7,7 @@ const NEXT: Record<string, string> = {
   qualifying: 'The agent needs a bit more information from you.',
   negotiating: 'The agent is working on a counter.',
   awaiting_brand: 'The ball is in your court: accept, counter or walk away.',
-  awaiting_creator: 'The creator is deciding. You can keep writing; it will be read when she answers.',
+  awaiting_creator: 'The creator is deciding. You can keep writing; it will be read when the creator answers.',
   closed: 'Agreed. A change now goes to the creator, not to the agent.',
   declined: 'The creator declined this one.',
   lost: 'The conversation ended.',

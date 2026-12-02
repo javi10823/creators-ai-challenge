@@ -33,7 +33,7 @@ router = APIRouter(tags=["conversations"], dependencies=[Depends(require_auth)])
 # What the "Thinking" indicator says while the agent works. Only steps the brand may see.
 LABELS = {
     ("node", "understand"): "Reading your message",
-    ("tool", "get_creator_profile"): "Checking her rates",
+    ("tool", "get_creator_profile"): "Checking the rates",
     ("tool", "price_terms"): "Pricing the scope",
     ("tool", "check_terms"): "Checking the terms",
     ("tool", "propose_terms"): "Putting the offer together",

@@ -190,6 +190,27 @@ def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
     return a
 
 
+_FREEBIE = re.compile(
+    r"\b(?:for free|free of charge|at no (?:extra )?cost|no extra cost|included|gratis|sin costo|"
+    r"sin cargo|incluid[oa]s?|all[- ]in|de regalo)\b",
+    re.IGNORECASE,
+)
+
+
+def acceptance_adds_terms(text: str, offer: Terms) -> bool:
+    """Deterministic backstop for "accept_clean": the model may misread "Deal, but net 60 and
+    120 days of ads included" as a clean yes. True if the message mentions an amount, a day
+    count or a "free / included" phrase that is not part of the offer on the table. Fails
+    closed: a false positive only means one more round of confirmation."""
+    allowed = Allowed()
+    _add_terms(allowed, offer)
+    if any(v not in allowed.money for v in extract_amounts(text)):
+        return True
+    if any(d not in allowed.any_days for d in extract_days(text)):
+        return True
+    return bool(_FREEBIE.search(text))
+
+
 def check_text(text: str, allowed: Allowed, plan_kind: str) -> list[str]:
     """Deterministic layer. Returns the reasons the text must not be sent (empty = pass)."""
     reasons: list[str] = []

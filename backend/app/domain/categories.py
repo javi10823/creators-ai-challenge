@@ -112,7 +112,14 @@ ALIASES: dict[str, str] = {
 }
 
 # A category is also every category above it ("weight loss supplements" is a dietary supplement).
-PARENTS: dict[str, frozenset[str]] = {"weight loss supplements": frozenset({"dietary supplement"})}
+PARENTS: dict[str, frozenset[str]] = {
+    "weight loss supplements": frozenset({"dietary supplement"}),
+    # A brand filed under a broad hardware label may well sell gaming peripherals: treat the
+    # broad labels as overlapping an active "gaming peripherals" exclusivity (conservative).
+    "gaming peripherals": frozenset(
+        {"hardware", "electronics", "consumer electronics", "pc components"}
+    ),
+}
 
 # Ordinary categories that are known and carry no rule by themselves.
 SAFE: frozenset[str] = frozenset(

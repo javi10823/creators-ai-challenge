@@ -25,7 +25,7 @@ from langgraph.types import interrupt
 
 from app.agent import templates
 from app.agent.context import load_ctx
-from app.agent.guard import CONFIRM, LEAK, parse_amount, run_guard
+from app.agent.guard import CONFIRM, LEAK, acceptance_adds_terms, parse_amount, run_guard
 from app.agent.llm import LLMRefusal, LLMs
 from app.agent.schemas import draft_to_terms
 from app.agent.toolbox import Toolbox
@@ -36,7 +36,7 @@ from app.domain.authorize import approvable, authorize
 from app.domain.card import offer_card
 from app.domain.merge import merge_brand_terms, states_new_terms
 from app.domain.policy import Code, Kind, evaluate
-from app.domain.terms import Terms
+from app.domain.terms import Presence, Surcharge, Terms
 from app.models import Message
 from app.services.approvals import ApprovalError, grant_approval, reject_escalation
 from app.services.commit import commit_agreement, commit_offer, record_brand_offer
@@ -186,6 +186,18 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
             ):
                 intent = "accept_conditional"
                 await tr.emit("decision", "acceptance_changes_terms", output={"terms": new})
+            elif (
+                intent == "accept_clean"
+                and ctx.offer_terms is not None
+                and acceptance_adds_terms(
+                    " ".join(m.content for m in ctx.unprocessed if m.role == "brand"),
+                    ctx.offer_terms,
+                )
+            ):
+                # The model said "clean" but the text carries a number or a "free/included"
+                # phrase that is not on our card: never close on that.
+                intent = "accept_conditional"
+                await tr.emit("decision", "acceptance_text_adds_terms", output={})
             msg.intent = intent
             msg.refers_offer_id = (
                 ctx.offer_id if (u.refers_to_current_offer and ctx.offer_id) else None
@@ -218,6 +230,18 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
         if merged is not None:
             ev = evaluate(merged, ctx.profile, ctx.commitments, ctx.today)
             blocks = [v for v in ev.violations if v.kind == Kind.BLOCK]
+            if blocks and merged.exclusivity.status == Presence.REQUESTED:
+                # If only the exclusivity the brand asked for causes the block, the deal is not
+                # dead: counter without exclusivity (the tools still check every offer).
+                no_excl = merged.model_copy(update={"exclusivity": Surcharge(status=Presence.NONE)})
+                still = [
+                    v
+                    for v in evaluate(no_excl, ctx.profile, ctx.commitments, ctx.today).violations
+                    if v.kind == Kind.BLOCK
+                ]
+                if not still:
+                    await tr.emit("decision", "exclusivity_clash_counter", output={})
+                    blocks = []
             if blocks:
                 clash = next((v for v in blocks if v.code == Code.COMMITMENT_CLASH), None)
                 action = {

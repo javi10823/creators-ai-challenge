@@ -65,7 +65,16 @@ async def grant_approval(
             "the proposal is blocked or incomplete: there is nothing exact to approve"
         )
     ev = evaluate(terms, profile, commitments, today)
-    covers = sorted({v.code.value for v in ev.violations if v.kind == Kind.NEEDS_APPROVAL})
+    needed = {v.code.value for v in ev.violations if v.kind == Kind.NEEDS_APPROVAL}
+    shown = {r.get("code") for r in (esc.reasons or []) if isinstance(r, dict)}
+    if shown and needed - shown:
+        # The rules changed after the creator was shown this request: today these terms need
+        # approval for something she never saw. Do not cover it; ask again.
+        raise ApprovalError(
+            "the rules changed since this request was shown; the creator has not seen: "
+            + ", ".join(sorted(needed - shown))
+        )
+    covers = sorted(needed)
     approval = Approval(
         creator_id=conv.creator_id,
         conversation_id=esc.conversation_id,

@@ -102,7 +102,7 @@ function NewConversation({ creator, onStarted }: { creator: Creator; onStarted: 
         <p className="muted">
           {creator.handle} · {creator.vertical} · {creator.audience}
         </p>
-        <p className="muted small">You are the brand; the creator&apos;s agent replies on her side.</p>
+        <p className="muted small">You are the brand; the creator&apos;s agent replies on their side.</p>
       </div>
       <label className="field">
         <span>Brand name</span>

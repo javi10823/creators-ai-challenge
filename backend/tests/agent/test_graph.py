@@ -96,6 +96,36 @@ def script_first_offer(llms, brand_fee="800", our_fee="1650.00"):
     )
 
 
+async def test_a_clash_caused_only_by_the_requested_exclusivity_is_countered_not_declined(
+    make_runner, lucia
+):
+    """Lucía is with Hidra (sports drinks) until mid-January. A skincare brand that also asks
+    for exclusivity in sports drinks clashes only because of that exclusivity: counter
+    without it instead of declining the whole deal."""
+    from app.agent.schemas import SurchargeDraft as SD
+
+    runner, llms = await make_runner()
+    llms.structured.script.append(
+        understanding(
+            terms=TermsDraft(
+                lines=[LineDraft(key="ig_reel")],
+                content_fee="1200",
+                category="skincare",
+                usage=NONE,
+                exclusivity=SD(status="requested", days=30, category="sports drinks"),
+                go_live="2027-01-05",
+            )
+        )
+    )
+    llms.negotiator.script += [call("ask_brand", missing=["net_days"], note="payment terms")]
+    llms.writer.script.append(say("Thanks! One question on payment before the card."))
+    inp = await lucia.first(
+        "Reel for $1,200 with 30 days of exclusivity in sports drinks, going live Jan 5."
+    )
+    await runner.process(inp)
+    assert (await conv_of(lucia)).status != "declined"
+
+
 # --------------------------------------------------------------------------- happy path
 async def test_low_offer_is_worked_then_the_deal_closes_with_the_uplift(make_runner, lucia):
     runner, llms = await make_runner()
