@@ -2,10 +2,10 @@
 
 An AI agent that acts as a content creator's manager. The creator sets their rates and limits once; the agent replies to every brand, qualifies the offer, negotiates the fee **and** the terms, and closes. Anything outside what the creator authorized is escalated and waits for their answer.
 
-> **Status:** feature-complete and tuned against the real model: data model and seed, the deterministic rules engine, the negotiation agent, the HTTP API with live streaming, login, the full UI (brand chat with a live deal sheet, the creator's queue and editors, an Inspector), and 17 real-model scenarios with a model comparison ([`docs/EVALS.md`](docs/EVALS.md)). Pending: the public deployment ([`DEPLOY.md`](DEPLOY.md)).
+> **Status:** feature-complete and tuned against the real model: data model and seed, the deterministic rules engine, the negotiation agent, the HTTP API with live streaming, login, the full UI (brand chat with a live deal sheet, the creator's queue and editors, an Inspector), and 17 real-model scenarios with a model comparison ([`docs/EVALS.md`](docs/EVALS.md)). Deployed on Railway ([`DEPLOY.md`](DEPLOY.md)); the smoke test passes against the public URL.
 
-- **Live demo:** _to be added after deployment_
-- **Login:** _to be added_ (single shared demo account)
+- **Live demo:** https://creators-ai-challenge-production.up.railway.app
+- **Login:** user `demo`, password `NhXoR31isRwcWbJL` (single shared demo account; sign in, then use "I am the brand" to negotiate and "I am the creator" to answer)
 - **Model in the deployed app:** Claude Sonnet 5.5 (`medium` effort) to negotiate and write, Claude Haiku 5.5 (`low`) as verifier. Why, with measurements: [`DECISIONS.md`](DECISIONS.md) §10.
 
 ## The design in one paragraph
