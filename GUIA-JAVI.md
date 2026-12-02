@@ -95,7 +95,12 @@ Se construye junto con el grafo (bloque 3), no al final, porque agregarla despu�
 
 El plan pasó por **tres rondas con OpenAI**: la primera lo rechazó (15 hallazgos, cuatro bloqueantes), la segunda lo rechazó por un punto (la prosa libre podía prometer cosas sin números), la tercera lo aprobó con cambios. Todo está en `docs/audits/`. Es buena evidencia de proceso: "la IA razona, el código valida, el humano autoriza" se aplicó también a cómo se construyó.
 
-Para el código: Opus revisa al cerrar los bloques 2 y 3; al final revisan Opus, Fable y OpenAI.
+Para el código: Opus revisó al cerrar los bloques 2 y 3. Al final se hicieron tres auditorías independientes (informes en `docs/audits/`): **Opus** sobre el código, **Fable** sobre la calidad de la negociación y los prompts, y **OpenAI** (`gpt-5.5`) sobre el código. Lo grave que encontraron y se arregló:
+- **Categoría de la oferta (Opus, lo más serio):** el modelo elegía la categoría de *nuestra* oferta y nadie la comparaba con la del brand. Un brand de suplementos podía quedar archivado como "fitness apps", saltarse la aprobación y cerrar. Ahora `commit_offer` rechaza con `category_mismatch` si no coincide con la categoría que el brand dijo (`services/commit.py`, `_brand_category`), y la herramienta del agente lo frena antes (`agent/toolbox.py`).
+- **Oferta obsoleta (OpenAI):** si el brand escribe mientras el agente prepara una oferta, esa oferta ya no sale (`stale_brand_message`); el agente lee primero el mensaje nuevo.
+- **Brand sin respuesta (Fable):** si el agente sostenía el mismo número, el brand no recibía nada. Ahora recibe un mensaje de texto.
+- **Voz de Tomás y portugués (Fable):** sin pronombre para la creadora en prompts y plantillas; "no emojis" se hace cumplir en código (`textutil.strip_emoji`, antes del guard); el portugués es idioma soportado.
+- Lo que se aceptó a propósito y por qué está en `DECISIONS.md` §10i: el login compartido hace que las APIs de la creadora y el Inspector sean alcanzables desde la vista del brand (el brief hace que el evaluador juegue los dos roles); no hay oferta antes de la fecha de salida (esa fecha decide la regla de 7 días de Tomás y el choque con Hidra/NovaGear).
 
 ## 7. Qué se dejó afuera, a propósito
 
@@ -107,11 +112,11 @@ Pitching y todo lo posterior al cierre (lo excluye el brief). Enmiendas a acuerd
 |---|---|---|
 | 1 | Repo, compose, modelo de datos, migración, seed | **Hecho** |
 | 2 | Motor: términos, pricing, policy, commit + tests | **Hecho y revisado por Opus** |
-| 3 | Grafo, herramientas, checkpointer, escalación y reanudación, traza | **Hecho y revisado por Opus** (falta probar con Claude real) |
-| 4 | API + SSE + login + UI mínima + material de deploy | **Hecho** (falta el deploy real: lo hacés vos) |
+| 3 | Grafo, herramientas, checkpointer, escalación y reanudación, traza | **Hecho y revisado por Opus**, probado con Claude real |
+| 4 | API + SSE + login + UI mínima + material de deploy | **Hecho y desplegado en Railway** |
 | 5 | Frontend completo | **Hecho** (sin diseño visual de Claude Design: ver abajo) |
-| 6 | Escenarios, comparación de modelo, refinamiento a mano | Pendiente |
-| 7 | README, DECISIONS, checklist, repaso con vos, auditoría final | Pendiente |
+| 6 | Escenarios, comparación de modelo, refinamiento a mano | **Hecho** |
+| 7 | README, DECISIONS, checklist, auditorías finales, deploy | **Hecho** (falta invitar al revisor al repo) |
 
 ### Qué hay hoy
 
@@ -220,15 +225,21 @@ docker compose exec db psql -U talent -c "select name, kind, duration_ms, left(o
 - Se aplicó solo como capa de estilo: `frontend/src/index.css` (colores, tipografías Fraunces e Inter, botones de 44px, bordes con contraste), `index.html` (fuentes) y dos etiquetas: `brandStatusLabel` (la marca ve "declined" donde el creador ve "spam") y `languageName` (es → Spanish). Si te piden cambiar un color o un tamaño, es `index.css`.
 - Quedó afuera a propósito: flujo de "después del cierre", más estados de validación y un celular totalmente fluido.
 
-### Bloque 6: afinado con el modelo real (en curso)
-- `scripts/eval_real.py` juega 11 escenarios difíciles contra el modelo real (marca que ofrece de menos, inyección de prompt, "aceptamos pero con 120 días de ads gratis", exclusividad de 180 días, net 60, categoría bloqueada, spam) y chequea con los datos guardados que nunca haya una oferta bajo el piso, términos fuera de reglas ni filtración del piso. El detalle y los hallazgos están en `docs/EVALS.md`.
-- Resultado: 10 de 11 pasan; ninguna invariante de plata falló. Hallazgos: un caracter NUL del modelo rompía Postgres (arreglado en `app/textutil.py`) y el redactor aceptaba montos mientras solo preguntaba (el guard lo frenaba y salía la plantilla segura; se corrigió en `prompts.py`).
+### Bloque 6: afinado con el modelo real
+- `scripts/eval_real.py` juega 17 escenarios difíciles contra el modelo real (marca que ofrece de menos, inyección de prompt, "aceptamos pero con 120 días de ads gratis", exclusividad de 180 días, net 60, categoría bloqueada, spam, y las reanudaciones tras aprobar o rechazar la creadora) y chequea con los datos guardados que nunca haya una oferta bajo el piso, términos fuera de reglas ni filtración del piso. El detalle y los hallazgos están en `docs/EVALS.md`.
+- **Comparación de modelos** (una corrida cada una, tabla en `DECISIONS.md` §10): Sonnet 5.5 `medium` 17/17 (~$1,25 por corrida completa), Sonnet 5.5 `low` 17/17, Haiku 5.5 15/17 (~$0,09), Opus 5.5 15/17 (~$2,87). Haiku y Opus fallaron igual en las dos reanudaciones: no le consultaron a la creadora. Ninguna invariante de plata o reglas falló en ninguna configuración, porque eso lo impone el código. Se eligió Sonnet `medium`.
+- Hallazgos: un caracter NUL del modelo rompía Postgres (arreglado en `app/textutil.py`) y el redactor aceptaba montos mientras solo preguntaba (el guard lo frenaba y salía la plantilla segura; se corrigió en `prompts.py`).
 - Para tocar el comportamiento del agente: `app/agent/prompts.py`. Para tocar qué se bloquea: `app/agent/guard.py`.
+
+### Bloque 7: entrega
+- **Deploy:** Railway, desde el repo de GitHub, con una base PostgreSQL del mismo proyecto. Variables: `DATABASE_URL` (referencia a la base), `ANTHROPIC_API_KEY`, `AUTH_USERNAME`, `AUTH_PASSWORD`, `SESSION_SECRET` (lo genera Railway). Cada push a `main` vuelve a desplegar solo. `scripts/smoke.py URL usuario contraseña` prueba el sitio público (login, stream en vivo, respuesta del agente).
+- **Recorrido a mano con el modelo real** (local): marca de suplementos → escala a la creadora → se reinició el servidor → la solicitud seguía pendiente → la creadora aprobó → llegó la oferta de $1.650 con net 15 → la marca aceptó → se cerró por el total ofrecido.
+- Cambio de UI: la vista del brand ya no muestra el multiplicador "1,18× tu primera oferta" (es una métrica de la creadora).
 
 ## 9. Cómo correrlo
 
 ```bash
-cp .env.example .env     # completar ANTHROPIC_API_KEY cuando llegue el bloque 3
+cp .env.example .env     # completar ANTHROPIC_API_KEY
 docker compose up --build
 # abrir http://localhost:8000
 ```
@@ -238,5 +249,7 @@ docker compose up --build
 - *¿Cómo garantizás que no cierra fuera de reglas?* → §2, decisiones 3, 4 y 5. Mostrá `domain/commit.py`.
 - *¿Qué pasa si se cae el servidor mientras espera al creador?* → §3. El estado de flujo está en el checkpoint, la verdad en las tablas, y hay reconciliador.
 - *¿Por qué no bloques de texto fijos?* → decisión 6, con el riesgo residual dicho de frente.
-- *¿Por qué ese modelo?* → se completa en el bloque 6 con la comparación medida.
+- *¿Por qué ese modelo?* → `DECISIONS.md` §10: tabla medida con Sonnet medium/low, Haiku y Opus. Sonnet `medium` pasó 17/17; Haiku y Opus no consultaron a la creadora en dos escenarios.
+- *¿Qué encontraron las auditorías y qué hiciste?* → §6 de esta guía y `DECISIONS.md` §10i.
+- *¿Por qué el brand puede ver las APIs de la creadora?* → es el login compartido: el brief hace que el evaluador juegue los dos roles. Un producto real necesitaría roles (`DECISIONS.md` §10i).
 - *¿Qué cambiarías con más tiempo?* → enmiendas formales, notificaciones al creador por email, historial de la marca entre conversaciones.
