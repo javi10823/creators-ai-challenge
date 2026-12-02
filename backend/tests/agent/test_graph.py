@@ -794,3 +794,43 @@ async def test_holding_messages_are_capped_per_escalation(make_runner, lucia):
         assert await runner.process(await lucia.say(text)) == {"queued_until_creator_answers": True}
     waits = [m for m in await msgs(lucia) if m.kind == "wait"]
     assert len(waits) == 2  # the one sent with the escalation + one reassurance, not a thread
+
+
+async def test_a_second_escalation_after_an_approved_offer_still_answers_the_brand(
+    make_runner, lucia
+):
+    """Seen in the live audit: escalate -> approve -> offer -> the brand adds terms -> second
+    escalation. The brand got NO reply, because the holding message of the first escalation was
+    mistaken for a replay of this one."""
+    runner, llms = await make_runner()
+    esc_id = uuid.UUID((await escalate_below_floor(runner, llms, lucia))["awaiting_creator"])
+    llms.writer.script.append(say("Good news: Lu can do it at $900 for the Reel. Card below."))
+    async with session_scope() as s:
+        answer = await submit_creator_answer(
+            s,
+            conversation_id=lucia.conversation_id,
+            escalation_id=esc_id,
+            decision="approve",
+            note=None,
+            input_id=uuid.uuid4(),
+        )
+    assert await runner.process(answer.id) == {"sent": "offer"}
+
+    llms.structured.script.append(understanding(intent="counter", terms=TermsDraft(net_days=60)))
+    llms.negotiator.script.append(
+        call(
+            "escalate_to_creator",
+            reason="They now want net 60.",
+            recommendation="Hold net 30.",
+            brand_quote="Net 60 please.",
+            proposal=draft("900.00", net_days=60),
+        )
+    )
+    inp = await lucia.say("Deal, but payment net 60 please.")
+    assert "awaiting_creator" in await runner.process(inp)
+    after = [m for m in await msgs(lucia) if m.seq > inp_seq(await msgs(lucia), inp)]
+    assert [m.kind for m in after] == ["wait"]  # the brand is told we are checking
+
+
+def inp_seq(messages, _inp) -> int:
+    return max(m.seq for m in messages if m.role == "brand")

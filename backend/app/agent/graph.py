@@ -505,9 +505,13 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
                 state.get("language", "en"),
                 first=ctx.creator_first_name,
             )
+            # A replay of this node must not post the holding message twice, so look for it
+            # AFTER the brand message being answered. (Comparing with last_processed_seq was
+            # wrong: after a resumed run that marker can sit before an older holding message,
+            # and the brand then got no reply at all to a second escalation.)
+            answering = state.get("upto_seq") or ctx.last_processed_seq
             already = any(
-                m.role == "agent" and m.content == text and m.seq > ctx.last_processed_seq
-                for m in ctx.messages
+                m.role == "agent" and m.content == text and m.seq > answering for m in ctx.messages
             )
             if not already:
                 await add_message(s, cid, role="agent", content=text, kind="wait")
