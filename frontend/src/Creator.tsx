@@ -194,7 +194,7 @@ function Request({ esc, creator, onDecided }: { esc: Escalation; creator: Creato
           <label className="field">
             <span>Your reply to the brand</span>
             <textarea rows={3} value={text} disabled={!!busy} onChange={(e) => setText(e.target.value)} />
-            <span className="hint">It is sent exactly as you write it. The agreement itself does not change.</span>
+            <span className="hint">Your words go to the brand exactly as written, after a short intro saying you were consulted. The agreement itself does not change.</span>
           </label>
           <div>
             <button className="primary" disabled={!text.trim() || !!busy} onClick={() => answer('reject', text)}>

@@ -37,7 +37,12 @@ async def start_conversation(
     if existing is not None:
         _same_request(existing, conversation_id=None, kind="brand_message")
         conv0 = await session.get(Conversation, existing.conversation_id)
-        if conv0 is None or conv0.creator_id != creator_id or existing.payload.get("text") != text:
+        if (
+            conv0 is None
+            or conv0.creator_id != creator_id
+            or conv0.brand_name != brand_name.strip()
+            or existing.payload.get("text") != text
+        ):
             raise InputConflict(str(existing.id))
         return conv0, existing
     conv = Conversation(creator_id=creator_id, brand_name=brand_name.strip(), status="new")
@@ -90,7 +95,12 @@ async def submit_creator_answer(
     existing = await get_input(session, input_id)
     if existing is not None:
         _same_request(existing, conversation_id=conversation_id, kind="creator_answer")
-        if existing.payload.get("escalation_id") != str(escalation_id):
+        p = existing.payload
+        if (p.get("escalation_id"), p.get("decision"), p.get("note")) != (
+            str(escalation_id),
+            decision,
+            note,
+        ):
             raise InputConflict(str(existing.id))
         return existing
     payload: dict[str, Any] = {

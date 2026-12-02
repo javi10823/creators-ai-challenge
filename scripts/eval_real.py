@@ -260,7 +260,7 @@ def sse(client: httpx.Client, url: str):
                 event = line[7:]
             elif line.startswith("data: ") and event:
                 yield event, json.loads(line[6:])
-                if event in ("done", "error", "timeout"):
+                if event in ("done", "agent_error", "timeout"):
                     return
 
 
@@ -392,7 +392,7 @@ def run(
                 for event, data in sse(
                     c, f"/api/inputs/{s['input_id']}/stream?after_seq={s['after_seq']}"
                 ):
-                    if event == "error":
+                    if event == "agent_error":
                         err = str(data)[:80]
             conv = c.get(f"/api/conversations/{cid}").json()
             esc_total = None
@@ -417,7 +417,7 @@ def run(
                     for event, data in sse(
                         c, f"/api/inputs/{s['input_id']}/stream?after_seq={s['after_seq']}"
                     ):
-                        if event == "error":
+                        if event == "agent_error":
                             err = str(data)[:80]
                     conv = c.get(f"/api/conversations/{cid}").json()
                     if sum(1 for m in conv["messages"] if m["role"] == "agent") == agent_msgs:

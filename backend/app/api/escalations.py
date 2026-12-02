@@ -18,7 +18,7 @@ from app.schemas import (
     Submitted,
 )
 from app.services import views
-from app.services.inbox import submit_creator_answer
+from app.services.inbox import get_input, submit_creator_answer
 
 router = APIRouter(tags=["creator"], dependencies=[Depends(require_admin)])
 
@@ -58,7 +58,9 @@ async def answer(escalation_id: uuid.UUID, body: AnswerRequest, request: Request
         esc = await s.get(Escalation, escalation_id, populate_existing=True)
         if esc is None:
             raise ApiError(404, "not_found", "Unknown request.")
-        if esc.status != "pending":
+        input_id = body.input_id or uuid.uuid4()
+        retry = await get_input(s, input_id) is not None  # a retry returns the stored input
+        if esc.status != "pending" and not retry:
             raise ApiError(409, "already_answered", "This request was already answered.")
         if esc.kind == "post_close" and not (body.note or "").strip():
             raise ApiError(
@@ -75,7 +77,7 @@ async def answer(escalation_id: uuid.UUID, body: AnswerRequest, request: Request
             escalation_id=escalation_id,
             decision=body.decision,
             note=body.note,
-            input_id=body.input_id or uuid.uuid4(),
+            input_id=input_id,
         )
         submitted = Submitted(
             conversation_id=esc.conversation_id, input_id=inp.id, after_seq=last or 0

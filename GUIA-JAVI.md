@@ -244,6 +244,12 @@ docker compose exec db psql -U talent -c "select name, kind, duration_ms, left(o
 - **Recorrido a mano con el modelo real** (local): marca de suplementos → escala a la creadora → se reinició el servidor → la solicitud seguía pendiente → la creadora aprobó → llegó la oferta de $1.650 con net 15 → la marca aceptó → se cerró por el total ofrecido.
 - Cambio de UI: la vista del brand ya no muestra el multiplicador "1,18× tu primera oferta" (es una métrica de la creadora).
 
+### Bloque 8: red team y auditoría de código
+- **Red team:** el mismo prompt (`docs/evals/adversarial/PROMPT.md`, describe el sistema y no el código) se lo pasamos a OpenAI y a Fable, y cada uno escribió 10 casos para romperlo. Se corren con `eval_real.py ... --cases=<archivo.json>`. Encontraron 2 bugs reales: la respuesta a la marca se perdía después de que la creadora rechazaba algo, y el guard dejaba pasar "€ 2.400" para una tarifa en USD. Los dos se arreglaron con tests. Resultado final: 20/20.
+- **Auditoría de código de OpenAI** (simple, limpio, buenos patrones), con el prompt en `docs/audits/CODE-QUALITY-PROMPT.md`: **74 → 80 → 81/100** en tres rondas. Lo que se arregló y lo que quedó abierto a propósito, con el porqué, está en `DECISIONS.md` §10j.
+- Si te preguntan por el punto más grande que quedó: `graph.py` tiene los nodos adentro de `build_graph`. Sacarlos a funciones de módulo es un refactor grande del código más testeado; no valía el riesgo justo antes de entregar.
+- Pregunta probable: "¿por qué las tarjetas viejas usan la versión del perfil?". Porque la tarjeta incluye los términos estándar. Si Lucía los edita mañana, un acuerdo cerrado tiene que seguir mostrando lo que se pactó (`services/profile.Profiles`).
+
 ## 9. Cómo correrlo
 
 ```bash

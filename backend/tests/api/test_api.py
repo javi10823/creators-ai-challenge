@@ -306,6 +306,26 @@ async def test_approving_resumes_the_conversation_and_sends_the_offer(api):
     ] is False
 
 
+async def test_retrying_a_creator_answer_with_its_input_id_is_idempotent(api):
+    """Audit finding: a retry of an applied answer returned 409 instead of the stored input, and
+    a reused id with a different decision was taken for the original request."""
+    import uuid
+
+    await escalate(api)
+    cid = await creator_id(api)
+    (esc,) = (await api.get(f"/api/creators/{cid}/escalations")).json()
+    api.llms.writer.script.append(say("Lu can do the Reel at $900; the card has the terms."))
+    body = {"decision": "approve", "input_id": str(uuid.uuid4())}
+    first = await api.post(f"/api/escalations/{esc['id']}/answer", json=body)
+    await stream(api, first.json())
+    retry = await api.post(f"/api/escalations/{esc['id']}/answer", json=body)
+    assert retry.status_code == 202 and retry.json()["input_id"] == first.json()["input_id"]
+    other = await api.post(
+        f"/api/escalations/{esc['id']}/answer", json={**body, "decision": "reject"}
+    )
+    assert other.status_code == 409 and other.json()["code"] == "input_id_conflict"
+
+
 async def test_free_text_becomes_exact_terms_that_the_creator_confirms(api):
     from app.agent.schemas import Interpretation
 

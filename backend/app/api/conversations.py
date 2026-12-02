@@ -201,7 +201,7 @@ async def stream_input(
                 return
             if current.status == "failed":
                 yield _sse(
-                    "error",
+                    "agent_error",  # not "error": EventSource uses that name for network errors
                     {
                         "code": "agent_failed",
                         "message": "The agent could not process this message. Please try again.",

@@ -91,7 +91,13 @@ export interface Conversation {
   messages: Message[]
   last_seq: number
   deal_sheet: DealSheet
-  agreement: { id: string; total: string; first_brand_offer: string | null; uplift: string | null } | null
+  agreement: {
+    id: string
+    total: string
+    first_brand_offer: string | null
+    uplift: string | null
+    created_at: string
+  } | null
   active_input: { input_id: string; after_seq: number } | null
 }
 export interface InboxItem {
@@ -99,6 +105,7 @@ export interface InboxItem {
   brand_name: string
   status: string
   bucket: 'attention' | 'active' | 'done' | 'filtered'
+  priority_score: string
   priority_reason: string
   needs_attention: boolean
   brand_offer: string | null
@@ -118,11 +125,12 @@ export interface Escalation {
   kind: string
   status: string
   brand_quote: string
-  reasons: { code: string; message: string }[]
+  reasons: { code: string; kind?: string; message: string }[]
   recommendation: string | null
   proposal_card: Card | null
   proposal_total: string | null
   derived_from: string | null
+  answer: Record<string, unknown> | null
   instruction: string | null
   created_at: string
 }
@@ -280,11 +288,17 @@ export function follow(s: Submitted, h: StreamHandlers): () => void {
     end()
     h.onError?.('Still working. Refresh in a moment.')
   })
-  es.addEventListener('error', (e) => {
-    if (finished) return
-    const data = (e as MessageEvent).data
+  // The agent failed on the server: its own event, with a message for the user.
+  es.addEventListener('agent_error', (e) => {
     end()
-    h.onError?.(data ? JSON.parse(data).message : 'The connection was interrupted.')
+    h.onError?.(JSON.parse((e as MessageEvent).data).message)
+  })
+  // The connection dropped. No automatic reconnect: this URL replays from the same after_seq.
+  // The run keeps going on the server, and the view picks it up again from `active_input`.
+  es.addEventListener('error', () => {
+    if (finished) return
+    end()
+    h.onError?.('The connection was interrupted.')
   })
   return end
 }

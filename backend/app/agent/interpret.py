@@ -40,7 +40,7 @@ async def interpret_instruction(
             "question": result.question or "Could you give me the exact terms?",
         }
     try:
-        terms: Terms = fill_surcharges(draft_to_terms(result.terms), ctx.profile)
+        drafted: Terms = draft_to_terms(result.terms)
     except ValueError as exc:
         return {"understood": False, "question": f"I could not read those terms: {exc}"}
     new_id = uuid.uuid4()
@@ -49,6 +49,10 @@ async def interpret_instruction(
         current = await get_escalation(s, escalation_id)
         if current is None or current.status != "pending":  # someone answered meanwhile
             raise ValueError("escalation was already answered")
+        # The creator may have edited the profile while the model was reading: price and check
+        # against the rules in force now, and record the version the creator will be shown.
+        ctx = await load_ctx(s, esc.conversation_id)
+        terms = fill_surcharges(drafted, ctx.profile)
         violations = evaluate(terms, ctx.profile, ctx.commitments, ctx.today).violations
         await upsert_escalation(
             s,
@@ -59,7 +63,11 @@ async def interpret_instruction(
             terms=terms,
             reasons=reasons_from(violations, f"Your instruction: {instruction}"),
             thread_id=thread_id,
-            extra={"derived_from": root, "instruction": instruction},
+            extra={
+                "derived_from": root,
+                "instruction": instruction,
+                "profile_version": ctx.profile_version,
+            },
         )
         await mark_answered(
             s,

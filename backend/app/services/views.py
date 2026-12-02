@@ -8,7 +8,6 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.errors import ApiError
 from app.domain.card import offer_card
 from app.domain.inbox_score import place
 from app.domain.pricing import content_range
@@ -39,7 +38,7 @@ from app.schemas import (
     TraceEventOut,
 )
 from app.services.deal_sheet import get_brand_terms, public_sheet
-from app.services.profile import FRESH, get_current_profile
+from app.services.profile import FRESH, Profiles, get_current_profile
 
 TWO = Decimal("0.01")
 
@@ -51,10 +50,14 @@ def uplift_multiple(first: Decimal | None, final: Decimal) -> str | None:
     return str((final / first).quantize(TWO, rounding=ROUND_HALF_UP))
 
 
+class NotFound(LookupError):
+    """A read for something that does not exist. The API layer turns it into a 404."""
+
+
 async def creator_or_404(session: AsyncSession, creator_id: uuid.UUID) -> Creator:
     creator = await session.get(Creator, creator_id)
     if creator is None:
-        raise ApiError(404, "not_found", "Unknown creator.")
+        raise NotFound("Unknown creator.")
     return creator
 
 
@@ -63,7 +66,7 @@ async def conversation_or_404(session: AsyncSession, conversation_id: uuid.UUID)
         select(Conversation).where(Conversation.id == conversation_id).execution_options(**FRESH)
     )
     if conv is None:
-        raise ApiError(404, "not_found", "Unknown conversation.")
+        raise NotFound("Unknown conversation.")
     return conv
 
 
@@ -76,7 +79,7 @@ def _scope(terms: Terms) -> tuple:
 async def conversation_detail(session: AsyncSession, conversation_id: uuid.UUID) -> ConversationOut:
     conv = await conversation_or_404(session, conversation_id)
     creator = await session.get(Creator, conv.creator_id)
-    _, profile = await get_current_profile(session, conv.creator_id)
+    profiles = Profiles(session, conv.creator_id)
     rows = (
         await session.scalars(
             select(Message)
@@ -95,7 +98,10 @@ async def conversation_detail(session: AsyncSession, conversation_id: uuid.UUID)
     for m in rows:
         card = None
         if m.kind == "offer_card" and m.offer_id in offers:
-            card = offer_card(Terms.model_validate(offers[m.offer_id].terms), profile)
+            offer = offers[m.offer_id]
+            card = offer_card(
+                Terms.model_validate(offer.terms), await profiles.get(offer.profile_version)
+            )
         messages.append(
             MessageOut(
                 id=m.id,
@@ -276,7 +282,7 @@ async def escalations(
 
 async def agreements(session: AsyncSession, creator_id: uuid.UUID) -> AgreementsOut:
     await creator_or_404(session, creator_id)
-    _, profile = await get_current_profile(session, creator_id)
+    profiles = Profiles(session, creator_id)
     rows = (
         await session.execute(
             select(Agreement, Conversation.brand_name)
@@ -316,7 +322,7 @@ async def agreements(session: AsyncSession, creator_id: uuid.UUID) -> Agreements
                 first_brand_offer=ag.first_brand_offer,
                 uplift=uplift_multiple(ag.first_brand_offer, ag.total),
                 comparable=comparable,
-                card=offer_card(final, profile),
+                card=offer_card(final, await profiles.get(ag.profile_version)),
                 created_at=ag.created_at,
             )
         )

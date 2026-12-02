@@ -9,7 +9,6 @@ Rules from the Claude API for this model family (Sonnet 5.5 / Haiku 5.5):
 * a `refusal` stop reason is a normal outcome: it raises LLMRefusal and the caller fails closed.
 """
 
-import json
 from dataclasses import dataclass
 from typing import Any
 
@@ -78,7 +77,7 @@ class LLMs:
             if out.get("parsing_error") or out.get("parsed") is None:
                 raise LLMUnavailable(f"unparseable structured output: {out.get('parsing_error')}")
             # strip NULs the model may have put inside quoted strings (Postgres rejects them)
-            parsed = out["parsed"].model_validate(clean_deep(out["parsed"].model_dump()))
+            parsed = schema.model_validate(clean_deep(out["parsed"].model_dump()))
             sp.output = parsed
             return parsed
 
@@ -201,7 +200,3 @@ def build_llms(settings: Settings) -> LLMs:
         verifier=make(verifier, settings.llm_verifier_effort, cap),
         names={"negotiator": main, "writer": main, "structured": main, "verifier": verifier},
     )
-
-
-def dumps(obj: Any) -> str:
-    return json.dumps(obj, default=str)

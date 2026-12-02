@@ -151,6 +151,11 @@ class AnswerRequest(BaseModel):
     note: str | None = Field(default=None, max_length=1000)
     input_id: UUID | None = None
 
+    @field_validator("note", mode="before")
+    @classmethod
+    def _no_nul(cls, v: Any) -> Any:
+        return clean_text(v) if isinstance(v, str) else v
+
 
 class InterpretRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1000)

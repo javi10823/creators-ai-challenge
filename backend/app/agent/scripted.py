@@ -9,7 +9,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import RunnableLambda
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from app.agent.llm import LLMs
 from app.agent.schemas import Claims, Understanding
@@ -50,7 +50,7 @@ class ScriptedChat(BaseChatModel):
             item = self._next()
             if isinstance(item, BaseException):
                 raise item
-            assert isinstance(item, BaseModel), f"expected a {schema.__name__}, got {type(item)}"
+            assert isinstance(item, schema), f"expected a {schema.__name__}, got {type(item)}"
             return {
                 "raw": AIMessage(
                     content="",

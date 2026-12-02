@@ -429,3 +429,26 @@ async def test_incomplete_terms_cannot_be_approved():
         conv = await new_conversation(s)
         with pytest.raises(ApprovalError):
             await approve(s, conv, lucia_terms(content_fee=D("900"), go_live=None))
+
+
+async def test_an_offer_card_keeps_the_standard_terms_it_was_made_under():
+    """Audit finding: cards of stored offers were rendered with today's profile, so a later
+    edit of the standard terms rewrote what an existing offer (or agreement) shows."""
+    from app.services.views import conversation_detail
+
+    async with session_scope() as s:
+        conv = await new_conversation(s)
+        await commit_offer(s, conv.id, lucia_terms(), "offer", TODAY)
+        version, profile = await get_current_profile(s, conv.creator_id)
+        before = list(profile.standard_terms.items)
+        edited = profile.model_copy(
+            update={
+                "standard_terms": profile.standard_terms.model_copy(
+                    update={"items": ["One round of revisions only."]}
+                )
+            }
+        )
+        await save_profile_version(s, conv.creator_id, edited, expected_version=version)
+        detail = await conversation_detail(s, conv.id)
+        (card,) = [m.card for m in detail.messages if m.card]
+        assert card["standard_terms"] == before

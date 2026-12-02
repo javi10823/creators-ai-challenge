@@ -14,7 +14,6 @@ from app.agent.tracing import Tracer, jsonable
 from app.domain.authorize import approvable, authorize
 from app.domain.categories import canon, lineage, vocabulary
 from app.domain.compare import brand_is_strictly_better
-from app.domain.policy import evaluate
 from app.domain.pricing import bundle_fee, content_range, fill_surcharges, quote
 from app.domain.terms import Line, Presence, Surcharge, Terms, _strict_money
 
@@ -298,8 +297,3 @@ class Toolbox:
             }
         self.action = {"type": "ask", "missing": a.missing, "note": a.note}
         return {"staged": True}
-
-
-def preview_violations(terms: Terms, ctx: Ctx):
-    """Violations for a proposal (for the creator's escalation card)."""
-    return evaluate(terms, ctx.profile, ctx.commitments, ctx.today).violations

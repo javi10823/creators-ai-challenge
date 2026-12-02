@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.card import offer_card
 from app.domain.terms import Terms
 from app.models import Conversation, DealSheet, Offer
-from app.services.profile import FRESH, get_current_profile
+from app.services.profile import FRESH, Profiles
 
 
 async def get_brand_terms(session: AsyncSession, conversation_id: uuid.UUID) -> Terms | None:
@@ -46,7 +46,7 @@ async def public_sheet(session: AsyncSession, conversation_id: uuid.UUID) -> dic
     """What the brand may see, as structured cards the UI renders (never HTML, never anything
     internal): what THEY have asked for so far, and OUR current offer."""
     conv = await session.get(Conversation, conversation_id)
-    _, profile = await get_current_profile(session, conv.creator_id)
+    profiles = Profiles(session, conv.creator_id)
     brand = await get_brand_terms(session, conversation_id)
     offer = await session.scalar(
         select(Offer)
@@ -59,7 +59,7 @@ async def public_sheet(session: AsyncSession, conversation_id: uuid.UUID) -> dic
     )
     brand_card = None
     if brand is not None:
-        brand_card = offer_card(brand, profile)
+        brand_card = offer_card(brand, await profiles.get())
         brand_card.pop("standard_terms", None)  # only the card of an offer carries these
     return {
         "brand_card": brand_card,
@@ -67,7 +67,9 @@ async def public_sheet(session: AsyncSession, conversation_id: uuid.UUID) -> dic
             {
                 "id": str(offer.id),
                 "total": str(offer.total),
-                "card": offer_card(Terms.model_validate(offer.terms), profile),
+                "card": offer_card(
+                    Terms.model_validate(offer.terms), await profiles.get(offer.profile_version)
+                ),
             }
             if offer
             else None

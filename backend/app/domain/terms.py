@@ -83,11 +83,12 @@ class Surcharge(BaseModel):
 
 
 class Terms(BaseModel):
-    """Immutable: to change terms you build new terms (and get a new hash)."""
+    """Immutable, collections included (tuples): to change terms you build new terms and get
+    a new hash. JSON still carries arrays, so stored terms and hashes are unchanged."""
 
     model_config = ConfigDict(frozen=True)
 
-    lines: list[Line] = []
+    lines: tuple[Line, ...] = ()
     content_fee: Money | None = None
     usage: Surcharge = Surcharge()
     exclusivity: Surcharge = Surcharge()
@@ -98,22 +99,22 @@ class Terms(BaseModel):
     is_gifting: bool = False  # product only, no fee
     # Anything the brand asked for outside the standard terms (perpetual use, raw files,
     # unlimited revisions...). Blocks closing until the creator rules on it.
-    non_standard: list[str] = []
+    non_standard: tuple[str, ...] = ()
 
     _blank_strings = field_validator("category", "content_language", mode="before")(_blank_to_none)
 
     @field_validator("lines")
     @classmethod
-    def _merge_lines(cls, lines: list[Line]) -> list[Line]:
+    def _merge_lines(cls, lines: tuple[Line, ...]) -> tuple[Line, ...]:
         merged: dict[str, int] = {}
         for line in lines:
             merged[line.key] = merged.get(line.key, 0) + line.quantity
-        return [Line(key=k, quantity=merged[k]) for k in sorted(merged)]
+        return tuple(Line(key=k, quantity=merged[k]) for k in sorted(merged))
 
     @field_validator("non_standard")
     @classmethod
-    def _sort_unique(cls, items: list[str]) -> list[str]:
-        return sorted({i.strip() for i in items if i.strip()})
+    def _sort_unique(cls, items: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(sorted({i.strip() for i in items if i.strip()}))
 
     # --- derived (never stored separately) -------------------------------------
     def total(self) -> Decimal | None:

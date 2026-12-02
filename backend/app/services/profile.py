@@ -42,6 +42,33 @@ async def get_current_profile(
     return row.version, ProfileData.model_validate(row.data)
 
 
+class Profiles:
+    """Profiles by version, read once each. An offer or agreement is rendered with the profile
+    it was made under (labels, standard terms), never with whatever the creator edited later."""
+
+    def __init__(self, session: AsyncSession, creator_id: uuid.UUID):
+        self.session, self.creator_id = session, creator_id
+        self._cache: dict[int | None, ProfileData] = {}
+
+    async def get(self, version: int | None = None) -> ProfileData:
+        """`None` is the current profile (for anything not bound to a version)."""
+        if version not in self._cache:
+            if version is None:
+                _, data = await get_current_profile(self.session, self.creator_id)
+            else:
+                row = await self.session.scalar(
+                    select(CreatorProfile).where(
+                        CreatorProfile.creator_id == self.creator_id,
+                        CreatorProfile.version == version,
+                    )
+                )
+                if row is None:
+                    raise LookupError(f"creator {self.creator_id} has no profile v{version}")
+                data = ProfileData.model_validate(row.data)
+            self._cache[version] = data
+        return self._cache[version]
+
+
 async def save_profile_version(
     session: AsyncSession,
     creator_id: uuid.UUID,

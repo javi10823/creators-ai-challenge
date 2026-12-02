@@ -186,3 +186,19 @@ def test_surcharge_none_clears_numbers_from_json_too():
 def test_all_new_violations_have_a_kind():
     ev = evaluate(lucia_terms(category="quantum widgets"), LUCIA, [], TODAY)
     assert {v.kind for v in ev.violations} == {Kind.NEEDS_APPROVAL}
+
+
+def test_terms_cannot_be_changed_after_they_are_built_collections_included():
+    """Audit finding: Terms was frozen but its lists were not, so lines could change after the
+    hash an approval is bound to was computed."""
+    from app.domain.terms import terms_hash
+
+    t = lucia_terms(non_standard=["raw files"])
+    h = terms_hash(t)
+    with pytest.raises(AttributeError):
+        t.lines.append(Line(key="tiktok_video"))  # type: ignore[attr-defined]
+    with pytest.raises(ValidationError):
+        t.lines = ()  # type: ignore[misc]
+    assert isinstance(t.non_standard, tuple) and terms_hash(t) == h
+    # stored JSON still carries arrays, so hashes of terms saved before this change still match
+    assert t.model_dump(mode="json")["lines"] == [{"key": "ig_reel", "quantity": 1}]

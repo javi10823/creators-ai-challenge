@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.services.inbox import InputConflict
+from app.services.views import NotFound
 
 log = logging.getLogger("api")
 
@@ -35,6 +36,10 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error(_: Request, exc: ApiError) -> JSONResponse:
         return _json(exc.status, exc.code, exc.message, exc.details)
+
+    @app.exception_handler(NotFound)
+    async def not_found(_: Request, exc: NotFound) -> JSONResponse:
+        return _json(404, "not_found", str(exc))
 
     @app.exception_handler(InputConflict)
     async def input_conflict(_: Request, exc: InputConflict) -> JSONResponse:

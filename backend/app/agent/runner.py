@@ -185,7 +185,10 @@ class AgentRunner:
     def _validate_answer(esc, payload: dict[str, Any]) -> None:
         if payload["decision"] not in ("approve", "reject"):
             raise ApprovalError("decision must be 'approve' or 'reject'")
-        if esc.status != "pending":
+        # Answered with the SAME decision: a process died after the domain write (approval or
+        # rejection) but before the checkpoint moved past the interrupt. Resume; apply_answer
+        # is idempotent. A different decision on an answered request is still refused.
+        if esc.status != "pending" and (esc.answer or {}).get("decision") != payload["decision"]:
             raise ApprovalError("this escalation was already answered")
         if esc.kind == "post_close" and not (payload.get("note") or "").strip():
             raise ApprovalError("a reply to the brand is needed (it is sent as written)")

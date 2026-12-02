@@ -589,3 +589,64 @@ async def test_negotiating_is_a_status_the_conversation_reaches(make_runner, luc
 
 
 _ = (Decimal, Allowed)
+
+
+async def test_a_crash_right_after_the_approval_was_committed_still_sends_the_offer(
+    make_runner, lucia, monkeypatch
+):
+    """Audit finding: the approval is a domain write and the graph checkpoint is separate. If
+    the process dies between them, the retry must resume, not refuse the answer because the
+    request is already marked answered (that would strand the input as failed)."""
+    import app.agent.graph as graph_mod
+
+    runner, llms = await make_runner()
+    llms.structured.script.append(
+        understanding(
+            terms=TermsDraft(
+                lines=[LineDraft(key="ig_reel")], content_fee="900", category="skincare", usage=NONE
+            )
+        )
+    )
+    llms.negotiator.script.append(
+        call(
+            "escalate_to_creator",
+            reason="below floor",
+            recommendation="take it",
+            brand_quote="900",
+            proposal=draft("900.00"),
+        )
+    )
+    await runner.process(await lucia.first("Final offer: $900 for one Reel."))
+    (esc,) = await pending(lucia)
+
+    real_grant = graph_mod.grant_approval
+
+    async def grant_then_die(s, **kw):
+        await real_grant(s, **kw)
+        await s.commit()
+        raise Crash("killed right after the approval was committed")
+
+    monkeypatch.setattr(graph_mod, "grant_approval", grant_then_die)
+    inp = await answer(lucia, esc.id, "approve")
+    with pytest.raises(Crash):
+        await runner.process(inp)
+    monkeypatch.undo()
+
+    runner2, _ = await make_runner(llms)  # a fresh process
+    llms.writer.script.append(say("Lu can do the Reel at $900; the card has the terms."))
+    assert inp in await runner2.reconcile(older_than_seconds=-1)
+    assert await count(Offer, lucia) == 2  # the brand's ask and the approved offer
+    async with session_scope() as s:
+        assert (await s.get(Input, inp, populate_existing=True)).status == "applied"
+
+
+def test_an_answered_request_resumes_only_with_the_same_decision():
+    from types import SimpleNamespace
+
+    from app.agent.runner import AgentRunner
+    from app.services.approvals import ApprovalError
+
+    answered = SimpleNamespace(status="answered", answer={"decision": "approve"}, kind="approval")
+    AgentRunner._validate_answer(answered, {"decision": "approve"})  # the crash-retry: resume
+    with pytest.raises(ApprovalError):
+        AgentRunner._validate_answer(answered, {"decision": "reject"})  # never flip a decision

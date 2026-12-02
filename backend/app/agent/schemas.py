@@ -97,7 +97,7 @@ class Interpretation(BaseModel):
     question: str | None = None  # what is missing, if not understood
 
 
-def draft_to_terms(draft: TermsDraft, *, default_unknown: bool = True) -> Terms:
+def draft_to_terms(draft: TermsDraft) -> Terms:
     """Validated conversion. Raises ValueError on garbage (floats, negatives, bad dates)."""
 
     def sur(d: SurchargeDraft) -> Surcharge:

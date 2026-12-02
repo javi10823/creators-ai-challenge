@@ -70,7 +70,7 @@ def main(base: str, user: str, password: str) -> int:
         kinds.append(event)
         if event == "message":
             reply = data
-        if event == "error":
+        if event == "agent_error":
             print("agent error:", data)
         print(f"  {t:6.1f}s {event:14s} {str(data)[:90]}")
     good &= ok("live stream finished with done", kinds[-1:] == ["done"])

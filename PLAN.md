@@ -6,6 +6,7 @@ Plan **v3.1** (01/12/2026). **Aprobado por Fable y por OpenAI** (auditoría v3: 
 ## Desvíos respecto del plan original (se actualizan a medida que se construye)
 
 - El rate card vive como JSON versionado dentro de `creator_profiles` (no hay tabla `rate_card_items`).
+- El evento SSE de falla del agente se llama `agent_error`, no `error` (§ Streaming): `error` es el nombre que usa `EventSource` para los cortes de red, y mezclarlos confundía los dos casos (auditoría de código de OpenAI).
 - **No hay herramienta `close_deal`**: cerrar es un paso de código (nodo `close_deal`) que exige aceptación limpia de la oferta vigente (§3.4). Las herramientas del modelo son: `get_creator_profile`, `price_terms`, `check_terms`, `propose_terms`, `escalate_to_creator`, `decline`, `ask_brand`.
 - `price_terms` ya no devuelve el piso como dato externo: lo devuelve marcado `_internal` solo al modelo, y el guard impide que llegue a la marca.
 - Cada mensaje de la marca corre en su propio hilo de LangGraph; el id del hilo queda guardado en la escalación (§5).
