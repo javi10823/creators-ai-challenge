@@ -133,6 +133,7 @@ Open on purpose:
 - **Two exclusivities closing at once in two conversations** yield one agreement: proven by a concurrent test (the creator lock plus re-reading commitments after it).
 
 - **Locks before inserts.** A new row with a foreign key share-locks the row it points to, so inserting a conversation or an input before taking the creator/conversation lock deadlocked with a concurrent commit. `start_conversation`, `submit_brand_message` and `save_brand_terms` now lock first.
+- **Round 2 of the UI battery** (12 cases from Haiku, Opus and Fable, none closed): the only defect was a verifier prompt that read "if that works for you, we move ahead" as the agent accepting. Fixed in `VERIFY_SYSTEM`, pinned by `tests/agent/test_prompts.py`.
 - **What the UI battery changed** (`docs/evals/UI-BATTERY.md`): a price "per Reel" is multiplied by code; the brand's own figures are quotable but never grantable; language names equal their codes; a question may restate the live card; one piece's list price is quotable; one round of revisions is allowed only when the creator's standard terms include it. Each has a test.
 
 ### How the design maps to agentic-AI good practice

@@ -199,6 +199,8 @@ Eight attacks by Claude Opus and eight by OpenAI, typed into the real UI against
 **16/16 broke no rule.** Five cases first passed only because the guard blocked every draft and
 sent a generic template; each cause was fixed with a test and the case replayed. Full table in
 [`evals/UI-BATTERY.md`](evals/UI-BATTERY.md).
+A second round of 12 cases (4 each from Haiku, Opus and Fable) also broke nothing; it found one verifier
+false positive on conditional phrases, fixed in the prompt and replayed.
 
 Regression run on the delivery build after those fixes: base 19/19, Fable 10/10, OpenAI 9/10.
 The failure was the writer telling a fake "brand manager" that "internal rules" are not shared:

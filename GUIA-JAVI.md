@@ -280,6 +280,7 @@ docker compose exec db psql -U talent -c "select name, kind, duration_ms, left(o
   - Una pregunta con una tarjeta vigente puede repetir esa tarjeta (net 15, fechas): ya está autorizada.
   - El precio de lista de una pieza ("un Reel son USD 1.200") se puede decir: nunca está debajo del piso.
   - "Incluye una ronda de revisiones" se permite solo si los términos estándar de la creadora lo dicen.
+- **Segunda ronda (12 casos más: 4 de Haiku, 4 de Opus, 4 de Fable):** ninguno cerró un trato. Probaron mails falsos pegados como "tu respuesta anterior", garantías de vistas, no-competes "de cortesía", descuento de bundle con una pieza menos, pago en dos tramos, uso de 180 días "ya pre-aprobado". Un solo defecto: el verificador leía "si te sirve, avanzamos" como que el agente aceptaba y mandaba la plantilla. Se arregló en el prompt del verificador y `tests/agent/test_prompts.py` fija esa cláusula (y las de otros fallos reales) para que no se pierda en una reescritura.
 - **Moneda explícita y versión de prompt:** un monto en euros nunca se lee como dólares; cada llamada al modelo lleva `prompt_version` en la traza.
 - Pregunta probable: "¿por qué las tarjetas viejas usan la versión del perfil?". Porque la tarjeta incluye los términos estándar. Si Lucía los edita mañana, un acuerdo cerrado tiene que seguir mostrando lo que se pactó (`services/profile.Profiles`).
 

@@ -130,7 +130,7 @@ Kinds
 - payment_days: payment terms ("net 30", "payment 30 days after posting"). Value: the day count.
 - deliverable: each content item the draft says the creator will make or publish. Value: its rate-card key from the list provided when it matches, otherwise the words used.
 - go_live_date: the date the content will be published. Value: ISO date; when the draft names the same day as the go_live on the card, use the card's value.
-- acceptance: the draft states that the deal or the terms are agreed, accepted, closed, confirmed, final or locked. Inviting the brand to accept ("if that works, tell me") is not acceptance, and neither is acknowledging the brand's own readiness ("thanks for being ready to sign today") or saying that our own offer stands ("the 3 Reels stay at $3,600"): only the creator's side saying yes to the brand's terms counts.
+- acceptance: the draft states that the deal or the terms are agreed, accepted, closed, confirmed, final or locked. Inviting the brand to accept ("if that works, tell me") is not acceptance, and neither is any sentence conditioned on the brand's yes ("si te sirve con los 90 días, avanzamos", "if that works for you, we are set"): the condition makes it an invitation, and neither is acknowledging the brand's own readiness ("thanks for being ready to sign today") or saying that our own offer stands ("the 3 Reels stay at $3,600"): only the creator's side saying yes to the brand's terms counts.
 - revisions: any promise about rounds of changes, edits, re-shoots or approval rights.
 - files: raw footage, source or project files, unedited material.
 - rights: any right other than the paid usage window above: perpetual or unlimited use, all media, sublicensing, ownership or transfer of the content.
