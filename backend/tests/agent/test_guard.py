@@ -200,6 +200,17 @@ def test_a_bundled_price_must_be_the_card_total_when_ads_cost_extra():
     assert any("bundles extras" in r for r in bad)
     ok = check_text("$2,145 all-in, with 30 days of ads included.", a, "offer")
     assert not any("bundles extras" in r for r in ok)
+    # quoting the brand's own bundle to refuse it is not bundling (found in the live demo)
+    theirs = lucia_terms(content_fee=D("1300"), usage=Surcharge(status=Presence.REQUESTED, days=30))
+    a2 = allowed_for(ctx(brand_terms=theirs, first_offer="800"), terms)
+    refusal = "Your $1,300 all-in doesn't cover the Reel, the Stories and the ads together."
+    assert not any("bundles extras" in r for r in check_text(refusal, a2, "offer"))
+    # ...but our own wrong number next to a bundle phrase is still blocked
+    mixed = "We can do $1,650 all-in, since your $1,300 is too low."
+    assert any("bundles extras" in r for r in check_text(mixed, a2, "offer"))
+    # and granting the brand's bundle is caught by the claims check (brand numbers never grant)
+    grant = Claims(grants=[Grant(kind="fee", value="1300", quote="$1,300 all-in")])
+    assert check_claims(grant, a2, "offer")
     # with no extras on the card, the phrase is harmless
     plain = allowed_for(ctx(), lucia_terms(content_fee=D("1650")))
     assert check_text("$1,650, usage not included.", plain, "offer") == []

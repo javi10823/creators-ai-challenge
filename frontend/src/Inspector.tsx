@@ -143,10 +143,10 @@ function Timeline({ events }: { events: TraceEvent[] }) {
               {run.map((e) => (
                 <details key={e.id} className={`ev ${e.error ? 'fail' : ''}`}>
                   <summary>
-                    <span className="nums">+{((new Date(e.started_at).getTime() - t0) / 1000).toFixed(1)}s</span>
+                    <span className="nums at">+{((new Date(e.started_at).getTime() - t0) / 1000).toFixed(1)}s</span>
                     <Badge tone={toneFor(e)}>{e.kind}</Badge>
                     <span className="name">{e.name}</span>
-                    <span className="nums">
+                    <span className="nums meta">
                       {e.duration_ms != null ? `${e.duration_ms} ms` : ''}
                       {e.tokens_in != null ? ` · ${e.tokens_in}→${e.tokens_out ?? 0} tok` : ''}
                       {e.model ? ` · ${e.model}` : ''}

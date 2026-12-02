@@ -201,8 +201,12 @@ table.grid input { min-height: 34px; }
 @media (max-width: 560px) {
   .top { position: static; }
   .bubble { max-width: 94%; }
-  .ev > summary { grid-template-columns: 48px 56px minmax(0, 1fr); }
-  .ev .nums { display: none; }
+  /* Narrow: kind + full name on the first line, timing/tokens/model on the second. (Hiding a
+     grid item used to shift the name into a 56px column, cutting it to a few letters.) */
+  .ev > summary { grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; }
+  .ev .nums.at { display: none; }
+  .ev .nums.meta { grid-column: 1 / -1; white-space: normal; }
+  .ev .nums.meta:empty { display: none; }
   .top .who { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

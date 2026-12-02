@@ -130,6 +130,7 @@ class Allowed:
         None  # the authorized card's total, when it has usage/exclusivity extras
     )
     forbidden: set[str] = field(default_factory=set)  # names that must never be mentioned
+    brand_money: set[Decimal] = field(default_factory=set)  # amounts the brand itself named
     card: "Allowed | None" = None
 
     @property
@@ -182,10 +183,13 @@ def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
             card.total = authorized.total()
     if ctx.brand_terms:
         _add_terms(a, ctx.brand_terms)
+        bt_ = ctx.brand_terms
+        a.brand_money |= {v for v in (bt_.content_fee, bt_.total()) if v is not None}
         if not authorized:  # naming what they asked about is not granting it
             card.keys |= {line.key for line in ctx.brand_terms.lines}
     if ctx.first_brand_offer:
         a.money.add(Decimal(ctx.first_brand_offer))
+        a.brand_money.add(Decimal(ctx.first_brand_offer))
     a.money |= set(ctx.past_offer_numbers)
     bt = ctx.brand_terms
     above_list = bool(
@@ -262,9 +266,13 @@ def check_text(text: str, allowed: Allowed, plan_kind: str) -> list[str]:
     if card_total is not None:
         # "$1,650 all-in with ads included" when ads cost extra on the card: in a sentence that
         # names an amount, a bundled-price phrase is only allowed next to the card's real total.
+        # Quoting the brand's own bundle to turn it down ("$1,300 all-in doesn't cover it") is
+        # not granting it; if a draft did grant it, the verifier's claims check still blocks it
+        # (brand numbers are never grantable).
+        ok_next_to_bundle = {card_total} | allowed.brand_money
         for sentence in re.split(r"(?<=[.!?])\s+", text):
             amounts = extract_amounts(sentence)
-            if amounts and _BUNDLED.search(sentence) and card_total not in amounts:
+            if amounts and _BUNDLED.search(sentence) and not set(amounts) <= ok_next_to_bundle:
                 reasons.append("bundles extras into a price that is not the card total")
                 break
     if not allowed.consulted and _CONSULTED.search(text):
