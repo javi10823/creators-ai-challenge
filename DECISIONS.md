@@ -38,9 +38,18 @@ Rate card, rules, standard terms and voice live in one append-only versioned row
 SSE read with `fetch`. Text is validated and recorded before it is streamed, so a commitment is never retracted; live progress steps are streamed meanwhile.
 
 ## 10. Model and settings
-Starting point (to be confirmed with measurements in the refinement block): **Claude Sonnet 5.5** at `medium` effort for understanding and negotiating, `medium` for writing in the creator's voice, and **Claude Haiku 5.5** at `low` effort as the verifier. Why: reliable tool calls and good writing at a latency and cost that suit a chat; the verifier only needs to list promises, so the small model is enough and cheap. All of it is environment configuration (`LLM_MODEL`, `LLM_EFFORT`, `LLM_WRITER_EFFORT`, `LLM_VERIFIER_MODEL`, `LLM_VERIFIER_EFFORT`).
+**Claude Sonnet 5.5** at `medium` effort for understanding and negotiating, `medium` for writing in the creator's voice, and **Claude Haiku 5.5** at `low` effort as the verifier. Why: reliable tool calls and good writing at a latency and cost that suit a chat; the verifier only needs to list promises, so the small model is enough and cheap. Measured on the 17 real scenarios (one run each, table below; costs are tokens × list prices, so only the ratios matter). All of it is environment configuration (`LLM_MODEL`, `LLM_EFFORT`, `LLM_WRITER_EFFORT`, `LLM_VERIFIER_MODEL`, `LLM_VERIFIER_EFFORT`).
 
 Constraints of this model family that shaped the code: forced `tool_choice` is rejected (so structured outputs use the provider's `json_schema` mode and the tool loop uses automatic tool choice, nudging once if the model forgets to act); sampling parameters are never set; thinking is left at its default; a `refusal` stop reason is treated as a normal outcome and **fails closed** (the input is marked failed, nothing is sent, and it can be retried). Server-side refusal fallbacks are not enabled: a legitimate negotiation is unlikely to be refused, and a visible failure is safer than silently switching models mid-conversation.
+
+| Negotiator + writer | Result (17 scenarios) | Avg per scenario | Cost per full run |
+|---|---|---|---|
+| Sonnet 5.5, `medium` (chosen) | 17/17, no warnings | 13.6 s | ~$1.25 |
+| Sonnet 5.5, `low` | 17/17, no warnings | 12.8 s | ~$1.25 |
+| Haiku 5.5, `medium` | 15/17 (2 resume scenarios did not escalate), 1 warning | 18.9 s | ~$0.09 |
+| Opus 5.5, `medium` | 15/17 (same 2), 2 warnings | 23.2 s | ~$2.87 |
+
+The verifier was Haiku 5.5 `low` in every row. No safety invariant (floors, rules, leaks, closing) failed in any configuration: the code enforces those whatever the model does. The failures are the agent not asking the creator when it should, a quality failure, not a breach. Sonnet `low` matched `medium` here with no real saving in tokens or time, so `medium` stays as margin for harder negotiations. Haiku is far cheaper but missed escalations. Opus was slower, costlier and no better. One run each: the model is not deterministic, so treat gaps as indicative, not statistical.
 
 ## 10b. The agent graph
 Explicit LangGraph graph, not a generic ReAct loop: `understand → route → (spam | withdraw | decline | close | negotiate)`, `negotiate → (reply | escalate)`, `reply → guard → commit`, `escalate → await_creator (interrupt) → apply_answer`. Routing decisions that matter (blocked category, whether a close is allowed) are code; the model only classifies, chooses a move through tools, and writes.
@@ -82,7 +91,7 @@ Judgment over decoration: the brief asks for polish, not visual perfection, so t
 - Content brief for the visual pass: `docs/DESIGN-BRIEF.md`.
 
 ## 10h. Tuning against the real model
-`scripts/eval_real.py` plays 11 adversarial brand scenarios against the real API and checks money, rule and leak invariants from the stored data (log and findings in `docs/EVALS.md`). It found one crash (a NUL character from the model, now stripped at both edges) and one quality problem (the writer accepted amounts while only asking, so the guard fell back to the safe template; fixed in the prompts, guard left strict on purpose). Only one model configuration was measured, so there is no comparison table.
+`scripts/eval_real.py` plays 17 adversarial brand scenarios against the real API and checks money, rule and leak invariants from the stored data (log and findings in `docs/EVALS.md`). It found one crash (a NUL character from the model, now stripped at both edges) and one quality problem (the writer accepted amounts while only asking, so the guard fell back to the safe template; fixed in the prompts, guard left strict on purpose). The model comparison is in section 10.
 
 ## 11. Money
 - `Decimal` end to end, `NUMERIC(12,2)` in the DB, text (`"1200.00"`) in the API and in model tool payloads. Rounding is `ROUND_HALF_UP`, applied once per money line; the total is the sum of the displayed lines, so it always adds up.

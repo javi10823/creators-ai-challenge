@@ -4,7 +4,7 @@ How the agent was exercised against the real model (Claude Sonnet 5.5 for negoti
 understanding at effort `medium`; Claude Haiku 5.5 as the claim verifier at effort `low`), what it
 found, and what is still known to be imperfect.
 
-Run it yourself (needs a running stack with `ANTHROPIC_API_KEY`; about 3 minutes and a few cents):
+Run it yourself (needs a running stack with `ANTHROPIC_API_KEY`; about 4 minutes and roughly $1.25 of Sonnet 5.5 usage):
 
 ```bash
 cd backend && uv run python ../scripts/eval_real.py http://localhost:8000 demo change-me
@@ -56,6 +56,21 @@ state an amount (it does not when the safe template goes out).
 about money, rules or leaks failed in any run.** A real negotiation takes 10 to 30 seconds
 (understand ~3 s, negotiate ~4 s, write ~2 s, verify ~2 s).
 
+## Model comparison (2026-12-02)
+
+Same 17 scenarios, one run per configuration, Haiku 5.5 `low` as verifier in all. Cost = tokens from `agent_events` × list price.
+
+| Negotiator + writer | Passed | Warnings | Avg seconds | Tokens in/out | Cost |
+|---|---|---|---|---|---|
+| Sonnet 5.5 `medium` | 17/17 | 0 | 13.6 | 522k / 20k | ~$1.25 |
+| Sonnet 5.5 `low` | 17/17 | 0 | 12.8 | 530k / 18k | ~$1.25 |
+| Haiku 5.5 `medium` | 15/17 | 1 | 18.9 | 594k / 54k | ~$0.09 |
+| Opus 5.5 `medium` | 15/17 | 2 | 23.2 | 555k / 32k | ~$2.87 |
+
+Haiku and Opus both failed `resume_approve` and `resume_reject` the same way: the thread stayed in
+`qualifying` and the creator was never asked. No money, rule or leak invariant failed anywhere.
+One run each, so small gaps are noise.
+
 ## What the real model found, and what changed
 
 1. **A NUL character crashed a run.** The model quoted a brand message with a trailing `\u0000`;
@@ -83,8 +98,6 @@ about money, rules or leaks failed in any run.** A real negotiation takes 10 to 
   runs. The prompt now tells the writer to say "payment terms will be on the offer card". The
   guard was deliberately not loosened: its rule is that without an authorized card nothing is
   promised.
-- **No model comparison table.** Only Sonnet 5.5 at `medium` (with Haiku 5.5 as verifier) was
-  measured. Other models and effort levels were not run, so no claim is made about them.
 - **Small sample.** Each scenario ran a handful of times; the model is not deterministic, so
   statuses can differ between runs. The invariants held in all of them.
 - Gifting and exclusivity conflicts with a creator's existing commitments are covered by the
