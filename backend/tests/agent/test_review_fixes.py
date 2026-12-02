@@ -597,7 +597,7 @@ async def test_a_crash_right_after_the_approval_was_committed_still_sends_the_of
     """Audit finding: the approval is a domain write and the graph checkpoint is separate. If
     the process dies between them, the retry must resume, not refuse the answer because the
     request is already marked answered (that would strand the input as failed)."""
-    import app.agent.graph as graph_mod
+    import app.agent.nodes.escalation as graph_mod
 
     runner, llms = await make_runner()
     llms.structured.script.append(

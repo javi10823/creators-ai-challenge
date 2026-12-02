@@ -452,3 +452,28 @@ async def test_an_offer_card_keeps_the_standard_terms_it_was_made_under():
         detail = await conversation_detail(s, conv.id)
         (card,) = [m.card for m in detail.messages if m.card]
         assert card["standard_terms"] == before
+
+
+async def test_two_brands_cannot_both_close_an_exclusivity_in_the_same_category_at_once():
+    """Two conversations of the same creator, each with an authorized offer that locks skincare
+    from the same day. Both brands say yes at the same moment. Locking per conversation would
+    let both through; the creator lock plus re-reading commitments after it lets only one."""
+    from tests.helpers import exclusivity
+
+    excl = lucia_terms(exclusivity=exclusivity(30, "300"))
+    ready = []
+    async with session_scope() as s:
+        for brand in ("Glow", "Radiant"):
+            conv = await new_conversation(s, brand=brand)
+            offer_id = await offered(s, conv, excl)
+            ready.append((conv.id, offer_id, (await accept(s, conv, offer_id)).id))
+
+    async def close(conv_id, offer_id, msg_id):
+        async with session_scope() as s2:
+            return await commit_agreement(s2, conv_id, offer_id, msg_id, "x", TODAY)
+
+    results = await asyncio.gather(*(close(*r) for r in ready))
+    assert sorted(r.ok for r in results) == [False, True]
+    assert next(r for r in results if not r.ok).reason == "not_authorized"
+    async with session_scope() as s:
+        assert (await counts(s))["agreements"] == 1
