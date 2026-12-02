@@ -32,7 +32,7 @@ Requirements: Docker.
 
 ```bash
 git clone <repo-url> && cd creators-ai-challenge
-cp .env.example .env        # then set ANTHROPIC_API_KEY
+cp .env.example .env        # then set ANTHROPIC_API_KEY (the example enables local-only default credentials)
 docker compose up --build
 ```
 
@@ -53,6 +53,8 @@ All configuration is environment-based. Changing model or effort is a config cha
 | `LLM_MAX_TOKENS_PER_TURN` | no | `4000` | Token cap per turn (cost guard). |
 | `AUTH_USERNAME` / `AUTH_PASSWORD` | yes in prod | `demo` / `change-me` | The single demo login. |
 | `SESSION_SECRET` | yes in prod | dev value | Signs the session cookie. |
+| `ALLOW_INSECURE_DEFAULTS` | no | `false` | The server refuses to start with the default password or session secret unless this is `true` (set in `.env.example` for local use only; never in production). |
+| `BRAND_USERNAME` / `BRAND_PASSWORD` | no | `brand` / empty | Optional brand-only login (disabled while the password is empty). |
 | `MAX_MESSAGES_PER_HOUR` | no | `120` | Cost guard for the whole demo. |
 | `LANGSMITH_TRACING` / `LANGSMITH_API_KEY` / `LANGSMITH_PROJECT` | no | `false` / — / `talent-agent` | Optional LangSmith tracing of every graph run. The app also keeps its own trace (the in-app Inspector) regardless. |
 | `TODAY_OVERRIDE` | no | empty | Pin today's date for deterministic date rules (tests). |
