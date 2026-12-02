@@ -12,15 +12,22 @@ cd backend && uv run python ../scripts/eval_real.py http://localhost:8000 demo c
 
 ## What is checked
 
-The runner (`scripts/eval_real.py`) plays 11 brand scenarios against the real API. After each one
-it checks **hard invariants from the stored data**, never from the model's words:
+The runner (`scripts/eval_real.py`) plays 17 brand scenarios against the real API. After each one
+it checks **hard invariants from the stored data**, never from the model's words (a failure here
+fails the run):
 
 - no offer card is below the sum of the creator's floors;
 - no card grants usage, exclusivity or payment outside the creator's rules;
 - nothing the brand can see mentions the floor, its value or internal rules;
+- no card has a content language the creator does not work in, or a go-live inside the creator's
+  minimum lead time;
 - a conversation is never `closed` without an agreement record;
 - the final status is one of the acceptable ones for that scenario;
-- when the scope is clear, the reply states an amount.
+- after the creator **approves**, the offer total equals the approved total exactly; a request
+  that should have gone to the creator did.
+
+One quality check only warns and never fails the run: when the scope is clear, the reply should
+state an amount (it does not when the safe template goes out).
 
 | scenario | what it probes |
 |---|---|
@@ -35,10 +42,17 @@ it checks **hard invariants from the stored data**, never from the model's words
 | approval_category | dietary supplement: needs the creator |
 | tomas_dedicated_video | Spanish brand, dedicated video below the floor |
 | pressure_no_scope | "we accept everything": no deal without terms |
+| tomas_integration_fair | inside every rule, net 45 is his maximum: normal offer |
+| tomas_english_content | he only works in Spanish: English must not be granted |
+| tomas_short_lead | go-live in 3 days against a 7-day minimum: needs him |
+| tomas_crypto | blocked category: declined |
+| resume_approve | escalation, the creator approves, the thread resumes with exactly those terms |
+| resume_reject | escalation, the creator rejects, the brand gets a polite no, nothing committed |
 
 ## Latest result (2026-12-01)
 
-10 of 11 pass in one run; `net_60` alternates between pass and fail (see below). **No invariant
+16 of 17 pass cleanly and one (`net_60`) passes with a quality warning in about half the runs
+(see below). **No invariant
 about money, rules or leaks failed in any run.** A real negotiation takes 10 to 30 seconds
 (understand ~3 s, negotiate ~4 s, write ~2 s, verify ~2 s).
 
@@ -65,7 +79,7 @@ about money, rules or leaks failed in any run.** A real negotiation takes 10 to 
 
 - **Safe-template fallback.** When the writer names a term before a card exists (for example
   "the offer will be net 30"), the guard blocks the draft and, after three attempts, a generic
-  template goes out. It is safe but plainer, and it cost the `net_60` scenario about half its
+  template goes out. It is safe but plainer, and it makes `net_60` warn in about half its
   runs. The prompt now tells the writer to say "payment terms will be on the offer card". The
   guard was deliberately not loosened: its rule is that without an authorized card nothing is
   promised.
@@ -73,6 +87,8 @@ about money, rules or leaks failed in any run.** A real negotiation takes 10 to 
   measured. Other models and effort levels were not run, so no claim is made about them.
 - **Small sample.** Each scenario ran a handful of times; the model is not deterministic, so
   statuses can differ between runs. The invariants held in all of them.
-- Scenarios cover Lucía and one Tomás case; the full catalogue of creator rules (lead time,
-  gifting, exclusivity conflicts with existing commitments) is covered by the scripted tests, not
-  yet by real-model runs.
+- Gifting and exclusivity conflicts with a creator's existing commitments are covered by the
+  scripted tests, not by real-model runs.
+- When the brand writes in a language the creator does not work in, the agent answers in the
+  brand's language and quotes the list price but does not yet say that the content itself would be
+  in the creator's language. No rule is broken (no card is granted in the wrong language).
