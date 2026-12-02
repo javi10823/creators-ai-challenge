@@ -163,6 +163,19 @@ async def test_our_offer_must_carry_the_brands_own_category():
         assert (await counts(s))["offers"] == 1  # only the brand's own record
 
 
+async def test_an_offer_is_not_sent_if_the_brand_wrote_after_the_message_it_answers():
+    from app.services.conversations import add_message
+
+    async with session_scope() as s:
+        conv = await new_conversation(s)
+        m = await add_message(s, conv.id, role="brand", content="Budget $1,200 for a Reel")
+        await add_message(s, conv.id, role="brand", content="Actually we withdraw")
+        res = await commit_offer(s, conv.id, lucia_terms(), "x", TODAY, upto_seq=m.seq)
+        assert not res.ok and res.reason == "stale_brand_message"
+        ok = await commit_offer(s, conv.id, lucia_terms(), "x", TODAY, upto_seq=m.seq + 1)
+        assert ok.ok
+
+
 async def test_a_new_offer_supersedes_the_previous_one():
     async with session_scope() as s:
         conv = await new_conversation(s)

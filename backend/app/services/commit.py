@@ -92,12 +92,23 @@ async def commit_offer(
     terms: Terms,
     message_text: str,
     today: date | None = None,
+    upto_seq: int | None = None,
 ) -> CommitResult:
-    """Make an offer to the brand on the creator's behalf. Writes nothing unless authorized."""
+    """Make an offer to the brand on the creator's behalf. Writes nothing unless authorized.
+    `upto_seq` is the last brand message this offer answers: if the brand wrote after it, the
+    offer is stale ("stale_brand_message") and the caller must read the newer message first."""
     today = today or today_default()
     conv = await lock_conversation(session, conversation_id)
     if conv.status in TERMINAL_STATUSES:
         return _reject("conversation_not_open")
+    if upto_seq is not None:
+        newer = await session.scalar(
+            select(func.max(Message.seq)).where(
+                Message.conversation_id == conversation_id, Message.role == "brand"
+            )
+        )
+        if newer is not None and newer > upto_seq:
+            return _reject("stale_brand_message")
 
     version, profile = await get_current_profile(session, conv.creator_id)
     commitments = await load_commitments(session, conv.creator_id)

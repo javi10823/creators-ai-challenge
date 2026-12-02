@@ -381,7 +381,9 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
         async with session_scope() as s:
             if kind == "offer":
                 name = "commit_offer"
-                res = await commit_offer(s, cid, terms, text, ctx.today)
+                res = await commit_offer(
+                    s, cid, terms, text, ctx.today, upto_seq=state.get("upto_seq")
+                )
             elif kind == CONFIRM:
                 name = "commit_agreement"
                 res = await commit_agreement(
@@ -421,6 +423,8 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
         )
         if res.ok:
             return {"route": "end", "result": {"sent": kind}}
+        if res.reason == "stale_brand_message":  # the brand wrote meanwhile: answer that instead
+            return {"route": "understand", "result": {"sent": None}}
         problems = "; ".join(res.authorization.reasons if res.authorization else [])
         escalate = {
             "type": "escalate",
