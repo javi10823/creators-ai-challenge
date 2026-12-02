@@ -2,6 +2,14 @@
 
 Short on purpose. Where the brief is silent, this records the call, the alternative and the trade-off.
 
+## 0. How it was built
+Spec first, code second, with AI doing most of the typing and a human approving each gate.
+- **The spec is `PLAN.md`.** Written before any code, it fixed the one rule, the data model, the graph, the tools and the money maths. OpenAI audited it three times (`docs/audits/openai-plan-audit-v1..v3.md`): rejected twice, approved with changes the third time. The owner approved the result. Deviations are noted at its top.
+- **The rules for the coding agent are `CLAUDE.md`.** These are the invariants no change may break: only `commit_offer`/`commit_agreement` write offers and agreements; the model never writes a price; lock order; every decision emits a trace event. Every session of the coding agent starts from it.
+- **Roles, not one model doing everything.** Claude Sonnet built the blocks, Claude Fable wrote the prompts and tool design and tuned the agent, Claude Opus reviewed adversarially after the money/rules block and the resume/crash block, and OpenAI audited the plan, the UI, the design and the final code. Different models catch different mistakes.
+- **Gates, in order:** domain tests with adversarial cases per block → adversarial review → real-model scenarios (`scripts/eval_real.py`, transcripts read by a human, not only the pass/fail) → a live walk-through of every point of the brief in the browser, including the deployed app. Each round's findings and fixes are in §10i and `docs/EVALS.md`.
+- **Why not BMAD or a similar framework:** a solo, seven-day build needed one approved spec and one rules file, not a full set of persona documents. The same idea applies — agree the spec, then build against it — at a size one person can keep current and defend.
+
 ## 1. The one rule (§5.1): enforced in code, not in the prompt
 Every offer and agreement goes through a single commit function that re-evaluates the creator's rules inside one transaction and requires an approval bound to the exact terms (hash). The LLM never computes money and never writes a price. **Alternative:** rely on the system prompt plus an output check — rejected: a prompt is not a guarantee.
 

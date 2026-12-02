@@ -100,7 +100,14 @@ Para el código: Opus revisó al cerrar los bloques 2 y 3. Al final se hicieron 
 - **Oferta obsoleta (OpenAI):** si el brand escribe mientras el agente prepara una oferta, esa oferta ya no sale (`stale_brand_message`); el agente lee primero el mensaje nuevo.
 - **Brand sin respuesta (Fable):** si el agente sostenía el mismo número, el brand no recibía nada. Ahora recibe un mensaje de texto.
 - **Voz de Tomás y portugués (Fable):** sin pronombre para la creadora en prompts y plantillas; "no emojis" se hace cumplir en código (`textutil.strip_emoji`, antes del guard); el portugués es idioma soportado.
-- Lo que se aceptó a propósito y por qué está en `DECISIONS.md` §10i: el login compartido hace que las APIs de la creadora y el Inspector sean alcanzables desde la vista del brand (el brief hace que el evaluador juegue los dos roles); no hay oferta antes de la fecha de salida (esa fecha decide la regla de 7 días de Tomás y el choque con Hidra/NovaGear).
+- Lo que se aceptó a propósito y por qué está en `DECISIONS.md` §10i. (Lo del login compartido ya se resolvió: hay un segundo login con rol `brand` que recibe 403 en todo lo del creador.)
+
+**Cómo se construyó (DECISIONS §0, por si te preguntan por BMAD).** El brief sugiere frameworks de desarrollo por especificación. Hicimos lo mismo en versión liviana:
+- **La spec es `PLAN.md`**, escrita antes del código. OpenAI la auditó tres veces (rechazada dos, aprobada con cambios la tercera) y vos la aprobaste.
+- **Las reglas para el agente que programa están en `CLAUDE.md`**: los invariantes que ningún cambio puede romper.
+- **Roles separados:** Sonnet construye, Fable escribe prompts y afina, Opus revisa adversarialmente, OpenAI audita.
+- **Compuertas, en orden:** tests de dominio → revisión adversarial → escenarios con el modelo real (leyendo las transcripciones) → auditoría en vivo en el navegador, también contra el deploy.
+- **Por qué no BMAD:** para un desarrollo de una persona en 7 días alcanza con una spec aprobada y un archivo de reglas. Es la misma idea, de un tamaño que podés mantener y defender.
 
 ## 7. Qué se dejó afuera, a propósito
 

@@ -10,7 +10,7 @@ An AI agent that acts as a content creator's manager. The creator sets their rat
 
 ## The design in one paragraph
 
-**The AI reasons, code validates, the human authorizes.** The LLM understands the brand, chooses the next move and writes in the creator's voice. It never computes money and never writes a price. Pricing, rule checks and every commitment are deterministic code. Anything outside the creator's rules can only exist if the creator approved *that exact proposal* (approvals are bound to a hash of the terms). The binding object is a structured **offer card** built by code, not the chat prose. See [`PLAN.md`](PLAN.md) for the full design and [`DECISIONS.md`](DECISIONS.md) for the decisions where the brief is silent.
+**The AI reasons, code validates, the human authorizes.** The LLM understands the brand, chooses the next move and writes in the creator's voice. It never computes money and never writes a price. Pricing, rule checks and every commitment are deterministic code. Anything outside the creator's rules can only exist if the creator approved *that exact proposal* (approvals are bound to a hash of the terms). The binding object is a structured **offer card** built by code, not the chat prose. See [`PLAN.md`](PLAN.md) for the full design, [`DECISIONS.md`](DECISIONS.md) for the decisions where the brief is silent, and its §0 for how it was built (spec first, audited gates, real-model evals).
 
 ## How it works (30 seconds)
 
