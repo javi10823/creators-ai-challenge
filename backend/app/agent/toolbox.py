@@ -209,6 +209,25 @@ class Toolbox:
                     }
                 ],
             }
+        if (
+            prev is not None
+            and not self.ctx.brand_moved
+            and prev.content_fee is not None
+            and terms.content_fee is not None
+            and terms.content_fee < prev.content_fee
+        ):
+            return {
+                "staged": False,
+                "problems": [
+                    {
+                        "code": "brand_has_not_moved",
+                        "message": "The brand has not changed its terms since our last offer, "
+                        "so do not lower the fee (that is negotiating against yourself). Hold "
+                        "the current offer and give a reason, ask what they can move on, or "
+                        "offer a different scope.",
+                    }
+                ],
+            }
         self.action = {
             "type": "propose",
             "terms": terms.model_dump(mode="json"),

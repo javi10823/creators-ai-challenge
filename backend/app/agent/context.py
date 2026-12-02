@@ -50,6 +50,9 @@ class Ctx:
     today: date
     unprocessed: list[MsgView] = field(default_factory=list)
     past_offer_numbers: list[Decimal] = field(default_factory=list)  # amounts we already stated
+    # The brand changed its terms since our current offer (or we have none yet). A good
+    # manager does not negotiate against themselves: no lower fee until the brand moves.
+    brand_moved: bool = True
 
     @property
     def creator_first_name(self) -> str:
@@ -89,6 +92,13 @@ async def load_ctx(session: AsyncSession, conversation_id: uuid.UUID) -> Ctx:
             .execution_options(**FRESH)
         )
     ).all()
+    latest_brand = await session.scalar(
+        select(Offer.created_at)
+        .where(Offer.conversation_id == conversation_id, Offer.author == "brand")
+        .order_by(Offer.created_at.desc())
+        .limit(1)
+    )
+    brand_moved = offer is None or (latest_brand is not None and latest_brand > offer.created_at)
     past_numbers: list[Decimal] = []
     for o in past:
         t = Terms.model_validate(o.terms)
@@ -116,4 +126,5 @@ async def load_ctx(session: AsyncSession, conversation_id: uuid.UUID) -> Ctx:
         today=get_settings().today(),
         unprocessed=[m for m in msgs if m.role == "brand" and m.seq > conv.last_processed_seq],
         past_offer_numbers=past_numbers,
+        brand_moved=brand_moved,
     )

@@ -197,7 +197,8 @@ async def test_what_the_brand_sees_never_contains_internal_numbers_or_rules(api)
     sub = await start(api)
     await stream(api, sub)
     body = (await api.get(f"/api/conversations/{sub['conversation_id']}")).text.lower()
-    for forbidden in ("floor", "950", "blocked_categories", "needs_approval", "hidra"):
+    # the Reel floor as money ("950.00", "$950"), not any "950" inside a random id or timestamp
+    for forbidden in ("floor", "950.00", "$950", "blocked_categories", "needs_approval", "hidra"):
         assert forbidden not in body
 
 
