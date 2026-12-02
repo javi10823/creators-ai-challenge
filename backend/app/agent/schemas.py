@@ -59,6 +59,9 @@ class Understanding(BaseModel):
     language: Literal["es", "en", "pt", "other"]
     refers_to_current_offer: bool = False
     terms: TermsDraft | None = None
+    # ISO code of the currency the brand's amounts are in. Rate cards are in USD, so code
+    # ignores any amount in another currency instead of reading "€1,200" as $1,200.
+    currency: str = "USD"
     evidence: list[Quote] = []
     spam_reason: str | None = None
     summary: str = ""

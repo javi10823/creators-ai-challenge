@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+import pytest
+
 from app.agent.nodes.common import ground, language_of, numbers_in
 from app.agent.nodes.negotiate import _stage_for
 from tests.helpers import lucia_terms
@@ -30,6 +32,20 @@ def test_ground_compares_numbers_not_text():
     """'1.2k' and '1,200' are the same amount; '12000' is not."""
     assert ground(lucia_terms(content_fee=Decimal("1200")), ["about 1.2k"]).content_fee is not None
     assert ground(lucia_terms(content_fee=Decimal("1200")), ["12000 views"]).content_fee is None
+
+
+@pytest.mark.parametrize(
+    "text", ["€1.2k", "1.200 €", "EUR 1,200", "1200 euros", "£1,200", "1.2k EUR"]
+)
+def test_ground_ignores_amounts_written_in_another_currency(text):
+    """Rate cards are in USD: '€1,200' is not grounds for a $1,200 fee."""
+    terms = lucia_terms(content_fee=Decimal("1200"))
+    assert ground(terms, [f"Our budget is {text} total"]).content_fee is None
+
+
+def test_ground_keeps_the_dollar_amount_next_to_a_foreign_one():
+    terms = lucia_terms(content_fee=Decimal("1300"))
+    assert ground(terms, ["€1.2k, or if you prefer $1,300"]).content_fee == Decimal("1300.00")
 
 
 def test_language_falls_back_to_english():

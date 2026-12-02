@@ -8,7 +8,7 @@ from typing import Any
 from app.agent import templates
 from app.agent.context import Ctx, load_ctx
 from app.agent.guard import acceptance_adds_terms
-from app.agent.nodes.common import conversation_id, finish, ground, language_of
+from app.agent.nodes.common import conversation_id, finish, ground, language_of, without_fees
 from app.agent.schemas import Understanding, draft_to_terms
 from app.agent.state import Deps, State
 from app.agent.tracing import Tracer
@@ -62,6 +62,13 @@ async def _record(ctx: Ctx, u: Understanding, tr: Tracer) -> tuple[str, Terms | 
                 new = draft_to_terms(u.terms)
             except ValueError as exc:
                 await tr.emit("decision", "terms_rejected", output={"error": str(exc)})
+            if new is not None and u.currency.strip().upper() != "USD":
+                # Rate cards are in USD: never read "€1,200" as $1,200. The scope still counts;
+                # the agent answers with its own price in USD.
+                new = without_fees(new)
+                await tr.emit(
+                    "decision", "non_usd_amounts_ignored", output={"currency": u.currency}
+                )
             if new is not None:
                 new = ground(new, [m.content for m in ctx.messages if m.role == "brand"])
         intent = await _check_acceptance(ctx, intent, new, tr)

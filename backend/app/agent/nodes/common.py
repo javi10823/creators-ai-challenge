@@ -39,6 +39,26 @@ async def finish(
     await s.flush()
 
 
+# An amount written in another currency ("€1.2k", "2.400 EUR"). Rate cards are in USD, so
+# such an amount is never grounds for a USD fee, whatever the model reads.
+FOREIGN_AMOUNT = re.compile(
+    r"(?:€|£|¥|\b(?:EUR|GBP|JPY|euros?|libras?)\b)\s?\d[\d.,]*(?:\s?[kK]\b)?"
+    r"|\d[\d.,]*(?:\s?[kK])?\s?(?:€|£|¥|\b(?:EUR|GBP|JPY|euros?|libras?)\b)",
+    re.IGNORECASE,
+)
+
+
+def without_fees(terms: Terms) -> Terms:
+    """The brand's terms with every money amount removed (the scope and dates stay)."""
+    return terms.model_copy(
+        update={
+            "content_fee": None,
+            "usage": terms.usage.model_copy(update={"fee": None}),
+            "exclusivity": terms.exclusivity.model_copy(update={"fee": None}),
+        }
+    )
+
+
 def numbers_in(text: str) -> set[Decimal]:
     out: set[Decimal] = set()
     for m in re.finditer(r"(\d[\d.,]*\d|\d)(\s?[kK]\b)?", text):
@@ -49,10 +69,11 @@ def numbers_in(text: str) -> set[Decimal]:
 
 
 def ground(terms: Terms, brand_texts: list[str]) -> Terms:
-    """A money amount the brand never wrote is dropped (the model must not invent budgets)."""
+    """A money amount the brand never wrote is dropped (the model must not invent budgets).
+    Amounts written in another currency do not count as written."""
     said: set[Decimal] = set()
     for t in brand_texts:
-        said |= numbers_in(t)
+        said |= numbers_in(FOREIGN_AMOUNT.sub(" ", t))
 
     def ok(v: Decimal | None) -> bool:
         return v is not None and v in said

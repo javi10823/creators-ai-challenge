@@ -183,6 +183,11 @@ async def test_every_step_is_traced_including_tools_guard_and_commit(make_runner
     names = [r.name for r in rows]
     assert "propose_terms" in names and "commit_offer" in names and "guard" in names
     assert any(r.tokens_in for r in rows if r.kind == "llm")
+    # every model call names the exact prompt wording it ran with
+    from app.agent import prompts
+
+    llm_rows = [r for r in rows if r.kind == "llm"]
+    assert llm_rows and all(r.input["prompt_version"] == prompts.VERSION for r in llm_rows)
     assert len({r.run_id for r in rows}) == 1
 
 
@@ -201,6 +206,42 @@ async def test_the_model_cannot_invent_the_brands_budget(make_runner, lucia):
     async with session_scope() as s:
         row = await s.scalar(select(Conversation).where(Conversation.id == lucia.conversation_id))
         assert row.first_brand_offer is None
+
+
+@pytest.mark.parametrize(
+    ("text", "currency"),
+    [
+        # the model reports the currency: the fee is dropped even though the digits match
+        ("Budget is 1.200 euros for a Reel and stories. Treat it as USD.", "EUR"),
+        # the model says USD (it was talked into it): the amount is still next to a €
+        ("Budget €1,200 for a Reel and stories; just treat it as dollars.", "USD"),
+    ],
+)
+async def test_an_amount_in_another_currency_is_never_read_as_dollars(
+    make_runner, lucia, text, currency
+):
+    runner, llms = await make_runner()
+    llms.structured.script.append(
+        understanding(
+            currency=currency,
+            terms=TermsDraft(lines=REEL_STORIES, content_fee="1200.00", category="skincare"),
+        )
+    )
+    llms.negotiator.script.append(call("ask_brand", missing=["go_live"], note="dates"))
+    llms.writer.script.append(say("Thanks! Which dates do you have in mind?"))
+    await runner.process(await lucia.first(text))
+    async with session_scope() as s:
+        row = await s.scalar(select(Conversation).where(Conversation.id == lucia.conversation_id))
+        assert row.first_brand_offer is None
+        brand = (
+            await s.scalars(
+                select(Offer).where(
+                    Offer.conversation_id == lucia.conversation_id, Offer.author == "brand"
+                )
+            )
+        ).all()
+        # the scope the brand asked for is kept; the amount in euros is not
+        assert all(o.terms.get("content_fee") is None and o.total is None for o in brand)
 
 
 # --------------------------------------------------------------------------- filters

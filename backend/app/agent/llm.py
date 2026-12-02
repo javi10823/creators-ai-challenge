@@ -41,6 +41,11 @@ def _usage(msg: BaseMessage) -> tuple[int | None, int | None]:
     return u.get("input_tokens"), u.get("output_tokens")
 
 
+def _traced_input(**fields: Any) -> dict[str, Any]:
+    """What an `llm` trace event records as input, tagged with the prompt version."""
+    return {"prompt_version": prompts.VERSION, **fields}
+
+
 def _check_refusal(msg: BaseMessage) -> None:
     if (getattr(msg, "response_metadata", None) or {}).get("stop_reason") == "refusal":
         raise LLMRefusal("model refused the request")
@@ -66,7 +71,7 @@ class LLMs:
         role: str,
     ) -> Any:
         async with tracer.span(
-            "llm", name, input={"messages": [m.content for m in messages]}
+            "llm", name, input=_traced_input(messages=[m.content for m in messages])
         ) as sp:
             sp.model = self.names.get(role)
             runnable = model.with_structured_output(schema, method="json_schema", include_raw=True)
@@ -125,7 +130,7 @@ class LLMs:
     ) -> str:
         messages = prompts.write_messages(ctx, plan, language, feedback)
         async with tracer.span(
-            "llm", "write_reply", input={"plan": plan.get("kind"), "feedback": feedback}
+            "llm", "write_reply", input=_traced_input(plan=plan.get("kind"), feedback=feedback)
         ) as sp:
             sp.model = self.names.get("writer")
             ai = await self.writer.ainvoke(messages)
@@ -144,7 +149,7 @@ class LLMs:
         messages: list[BaseMessage] = list(prompts.negotiate_messages(ctx, creator_note))
         nudged = False
         for step in range(MAX_TOOL_STEPS):
-            async with tracer.span("llm", "negotiate_step", input={"step": step}) as sp:
+            async with tracer.span("llm", "negotiate_step", input=_traced_input(step=step)) as sp:
                 sp.model = self.names.get("negotiator")
                 ai: AIMessage = await model.ainvoke(messages)
                 sp.tokens_in, sp.tokens_out = _usage(ai)

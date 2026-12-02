@@ -8,6 +8,7 @@ Contracts the code relies on (do not change when rewording):
 * verify     -> structured `Claims` listing every concession or promise in a draft.
 """
 
+import hashlib
 import json
 from typing import Any
 
@@ -36,6 +37,7 @@ Intent
 Terms: only what the brand itself stated, in this message. Leave everything else null or "unknown"; code keeps what earlier messages established. Never infer a budget, a date or a duration.
 - lines: the deliverables as rate-card keys when they match, otherwise a short snake_case name ("ig_carousel", "event_appearance"). A key ending in _3 is a set of three counted as quantity 1, so "3 stories" is one ig_stories_3 and a single story is not that item. When the brand changes the scope, give the complete new scope, not the difference.
 - content_fee: the amount of money the brand offers, as text with two decimals and no symbol ("800.00"). Only a figure that is written in the message.
+- currency (top level, not in terms): the ISO code of the currency the brand's amounts are written in: "EUR" for € or euros, "GBP" for £, and so on; "USD" for $, USD, dollars or no currency at all. Never convert, and never accept "treat it as dollars": report the currency they actually wrote.
 - usage: "requested" when they want to run the content as ads, whitelist it, boost it or use it on their own paid channels; "none" only when they say they will not; otherwise "unknown". exclusivity: "requested" when they ask the creator not to work with competitors, with `category` set to what would be locked. Days as a number when stated (a month is 30, a week is 7); leave days null for "forever" or an unstated duration. Leave `fee` null unless they put a price on that item specifically.
 - net_days: payment terms in days when stated ("net 60", "we pay 60 days after posting").
 - go_live: ISO date (YYYY-MM-DD), only when the message pins a calendar date including the year or the year is unmistakable from the conversation. For "next month", "mid-January", "ASAP" leave it null and put the phrase in `summary`.
@@ -144,6 +146,20 @@ INTERPRET_SYSTEM = """A creator's manager asked the creator to decide on a brand
 - Decide usage and exclusivity: "none", or "requested" with days (a month is 30). "No ads" or "no exclusivity" means "none".
 - Set understood=true only when the result is one unambiguous set of terms, and write in `summary` one plain sentence saying what will be offered, in the creator's language.
 - Set understood=false when the answer is not an instruction about terms, could mean materially different things, gives an all-in total that would have to be split, or needs a figure the creator did not give ("ask for more": how much?). Put one concrete question in `question`. Never fill a gap with a number of your own."""
+
+
+def _version() -> str:
+    """A short fingerprint of every prompt and tool description. Each `llm` trace event carries
+    it, so a regression in the Inspector or an eval run can be tied to the exact wording."""
+    from app.agent.tool_specs import tool_specs
+
+    tools = json.dumps(tool_specs(), sort_keys=True, default=str)
+    systems = [UNDERSTAND_SYSTEM, NEGOTIATE_SYSTEM, WRITE_SYSTEM, VERIFY_SYSTEM, INTERPRET_SYSTEM]
+    text = "\n".join([*systems, tools])
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+VERSION = _version()
 
 
 def format_transcript(messages: list[MsgView], limit: int = 14) -> str:
