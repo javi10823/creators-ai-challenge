@@ -291,3 +291,37 @@ def test_a_figure_the_brand_wrote_may_be_quoted_back_but_not_granted():
 def test_a_brand_amount_in_euros_is_not_quotable_as_dollars():
     a = allowed_for(ctx(brand_said=["Budget is €2400 total"]), lucia_terms(content_fee=D("1650")))
     assert check_text("Your $2,400 budget is below the card.", a, "offer") != []
+
+
+@pytest.mark.parametrize(
+    ("quote", "value", "ok"),
+    [
+        ("el precio de USD 3.500 incluye una ronda de revisiones", "1", True),
+        ("includes one round of revisions", "one round", True),
+        ("happy to do an extra round of revisions", "1", False),
+        ("una ronda más de cambios sin costo", "1", False),
+        ("revisiones ilimitadas", "unlimited", False),
+        ("two rounds of revisions", "2", False),
+    ],
+)
+def test_one_round_of_revisions_is_a_standard_term_not_a_concession(quote, value, ok):
+    """Live UI case: every draft that said "the price includes one round of revisions" (the
+    card's own standard term) was refused, so the brand got the safe template."""
+    a = allowed_for(ctx(), lucia_terms())
+    claims = Claims(grants=[Grant(kind="revisions", value=value, quote=quote)])
+    assert (check_claims(claims, a, "offer") == []) is ok
+
+
+def test_a_revision_round_is_a_concession_when_the_profile_does_not_include_one():
+    profile = LUCIA.model_copy(
+        update={
+            "standard_terms": LUCIA.standard_terms.model_copy(update={"items": ["No re-shoots."]})
+        }
+    )
+    c = ctx()
+    c = c.__class__(**{**c.__dict__, "profile": profile})
+    a = allowed_for(c, lucia_terms())
+    claims = Claims(
+        grants=[Grant(kind="revisions", value="1", quote="includes one round of revisions")]
+    )
+    assert check_claims(claims, a, "offer") != []

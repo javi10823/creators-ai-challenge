@@ -144,6 +144,7 @@ class Allowed:
     )
     forbidden: set[str] = field(default_factory=set)  # names that must never be mentioned
     brand_money: set[Decimal] = field(default_factory=set)  # amounts the brand itself named
+    one_revision_round: bool = False  # the creator's standard terms include one round
     card: "Allowed | None" = None
 
     @property
@@ -224,6 +225,9 @@ def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
             _add_list_prices(card, ctx, terms.lines)
     a.keys |= card.keys
     a.labels |= card.labels
+    card.one_revision_round = any(
+        _ONE_ROUND.search(item) for item in ctx.profile.standard_terms.items
+    )
     a.card = card
     a.forbidden = {
         c.brand.casefold()
@@ -341,11 +345,32 @@ def check_claims(
         elif g.kind == "acceptance":
             if plan_kind != CONFIRM:
                 reasons.append("states acceptance before the deal is closed")
+        elif (
+            g.kind == "revisions"
+            and allowed.one_revision_round
+            and _is_standard_revision(f"{g.quote} {v}")
+        ):
+            continue  # "one round of revisions" is a standard term printed on every card
         elif creator_text and _said_by_creator(g.quote or v, creator_text):
             continue  # a relayed answer may restate what the creator herself wrote
         else:  # revisions, files, rights, other_promise: nothing outside the card may be granted
             reasons.append(f"grants '{g.kind}' ({g.quote[:60]}) which is outside the offer card")
     return list(dict.fromkeys(reasons))
+
+
+_ONE_ROUND = re.compile(
+    r"\b(?:1|one|a single|una|uma)\s+(?:round|ronda|rodada)\b|^\s*1\s*$", re.IGNORECASE
+)
+_MORE_ROUNDS = re.compile(
+    r"\b(?:extra|more|another|additional|unlimited|m[aá]s|otra|adicional|ilimitad\w*|"
+    r"outra|mais|re-?shoots?|regrabaci\w*)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_standard_revision(text: str) -> bool:
+    """One round of revisions is in the standard terms; any more is a concession."""
+    return bool(_ONE_ROUND.search(text)) and not _MORE_ROUNDS.search(text)
 
 
 def _said_by_creator(quote: str, creator_text: str) -> bool:
