@@ -134,23 +134,27 @@ async def commit_offer(
         .execution_options(**FRESH)
     )
     if existing is not None:
-        # Same terms already on the table. After a crash-retry our message is already stored and
-        # nothing is added. But if the brand wrote AFTER our last message (for example "final
-        # answer?" and we hold the same number), the brand must still get a reply: a plain text
+        # Same terms already on the table. After a crash-retry our message pointing at this offer
+        # is already stored after the brand's last message, and nothing is added. Otherwise the
+        # brand must still get a reply ("final answer?" and we hold the number; or the creator
+        # turned down a change while the brand waited on our holding message): a plain text
         # message that points at the same offer. No new commitment is made.
-        last_seq = await session.scalar(
-            select(func.max(Message.seq)).where(Message.conversation_id == conversation_id)
-        )
-        last_role = (
-            await session.scalar(
-                select(Message.role).where(
-                    Message.conversation_id == conversation_id, Message.seq == last_seq
-                )
+        last_brand_seq = await session.scalar(
+            select(func.max(Message.seq)).where(
+                Message.conversation_id == conversation_id, Message.role == "brand"
             )
-            if last_seq
-            else None
         )
-        if last_role == "brand":
+        already_sent = await session.scalar(
+            select(Message.id)
+            .where(
+                Message.conversation_id == conversation_id,
+                Message.role == "agent",
+                Message.offer_id == existing.id,
+                Message.seq > (last_brand_seq or 0),
+            )
+            .limit(1)
+        )
+        if already_sent is None:
             msg = await add_message(
                 session, conversation_id, role="agent", content=message_text, offer_id=existing.id
             )

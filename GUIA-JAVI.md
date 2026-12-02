@@ -77,7 +77,8 @@ Cada una tiene una respuesta corta para decir en voz alta.
 16. **Orden de locks fijo (creador, conversación, escalación) y relectura después de cada lock.** Evita deadlocks y datos viejos.
 17. **Cerrar es código, no una herramienta.** El modelo clasifica un "dale", pero solo `commit_agreement` cierra, con las reglas de ese momento.
 18. **Un hilo de LangGraph por mensaje de la marca**, guardado en la escalación: la respuesta del creador reanuda ese hilo desde Postgres, aunque sea otro proceso.
-19. **El guard falla cerrado**: si el verificador cae, el borrador no sale y va una plantilla.
+19. **El guard falla cerrado**: si el verificador cae, el borrador no sale y va una plantilla. También bloquea cualquier monto escrito en otra moneda que no sea USD (lo encontró un caso red-team de OpenAI: "€ 2.400" con los dígitos correctos pasaba).
+19b. **Reintento vs. respuesta nueva en `commit_offer`**: si los términos son iguales a la oferta vigente, se saltea el mensaje solo si ya hay un mensaje nuestro con esa oferta *después* del último mensaje de la marca (eso es un reintento tras un crash). Antes miraba "¿el último mensaje es nuestro?", y cuando el último era nuestro "lo consulto con Lucía", la respuesta después del rechazo de la creadora se perdía. Lo encontró un caso red-team de Fable. Casos y resultados: `docs/EVALS.md`, sección "Red-team cases".
 20. **Todo cambio de dinero o de regla se prueba con un modelo guionado**, sin red: los tests del agente corren real el grafo, las herramientas, el guard y el commit.
 
 ## 5b. Observabilidad del agente

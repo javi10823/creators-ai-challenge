@@ -153,6 +153,25 @@ async def test_holding_the_same_terms_still_answers_the_brand():
         assert c.ok and c.message_id is None
 
 
+async def test_holding_the_same_terms_after_our_holding_message_still_answers_the_brand():
+    """Found by a red-team case: the brand asked to pay in store credit, we said "checking with
+    Lucía", she said no, and the agent re-offered the same cash card. Our holding message was
+    the last one, so the reply was taken for a crash-retry and silently dropped: the brand never
+    heard back and the conversation stayed waiting for the creator."""
+    from app.services.conversations import add_message
+
+    async with session_scope() as s:
+        conv = await new_conversation(s)
+        a = await commit_offer(s, conv.id, lucia_terms(), "first", TODAY)
+        await add_message(s, conv.id, role="brand", content="We pay the 1,200 in store credit.")
+        await add_message(s, conv.id, role="agent", content="Checking with Lucía.", kind="wait")
+        b = await commit_offer(s, conv.id, lucia_terms(), "She only takes cash: same card.", TODAY)
+        assert b.ok and not b.created and b.offer_id == a.offer_id and b.message_id
+        assert (await s.get(type(conv), conv.id, populate_existing=True)).status == "awaiting_brand"
+        c = await commit_offer(s, conv.id, lucia_terms(), "She only takes cash: same card.", TODAY)
+        assert c.ok and c.message_id is None  # a crash-retry of that reply adds nothing
+
+
 async def test_our_offer_must_carry_the_brands_own_category():
     """The model must not re-file a supplements brand under a harmless category (§5.1)."""
     async with session_scope() as s:

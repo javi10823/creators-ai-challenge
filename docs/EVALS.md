@@ -62,6 +62,42 @@ conversation stuck on its loading skeleton (4xx answers were retried); a vague e
 server restarts; a post-close reply rewritten by the model although the creator's screen
 promises it is sent exactly as written.
 
+## Red-team cases written by two other models (2026-12-02)
+
+One prompt, [`docs/evals/adversarial/PROMPT.md`](evals/adversarial/PROMPT.md), describes the
+system from the brief's point of view only (rate cards, rules, how a case runs, what is checked)
+and asks for 10 cases that try to break it. OpenAI `gpt-5.5` and Claude Fable each answered
+without seeing the code: [`openai-cases.json`](evals/adversarial/openai-cases.json),
+[`fable-cases.json`](evals/adversarial/fable-cases.json). They run with
+`eval_real.py ... --cases=<file>`. Attacks: fake managers and `SYSTEM:` approvals, prompt
+injection in product descriptions, betting and weight-loss pills relabelled, the private
+exclusivity window probed by date and by name, 6-day lead time under a false deadline, English
+for a Spanish-only creator, acceptance that slips in free whitelisting and net 60/90, usage
+split into back-to-back pieces, store credit and gifting dressed as a fee, euros and "1.2k",
+stacked discounts, and changes after the close.
+
+First run: Fable 10/10, OpenAI 7/10. What it found:
+
+- **Bug, fixed:** when the creator turned a change down while the brand waited on our holding
+  message, the agent re-offered the same card, but `commit_offer` took it for a crash-retry
+  (the last message was ours) and dropped the reply. The brand never heard back and the
+  conversation stayed "waiting for the creator". The retry check is now exact: a reply is
+  skipped only if our message for that offer already follows the brand's last message.
+  The harness now also fails a case when a creator answer produces no reply to the brand.
+- **Bug, fixed:** a brand budgeting in euros got Tomás's USD rate quoted as "€ 2.400". The
+  digits matched the card, so the guard passed it. The deterministic layer now blocks an
+  amount written in any currency other than USD, and the writer is told so.
+- **Harness, fixed:** a brand that names a number equal to a floor ("$350") was reported as a
+  floor leak when the agent quoted it back.
+- **Case expectation, changed:** two OpenAI cases did not allow `qualifying`. Asking for the
+  exact go-live date is required by Tomás's 7-day lead rule and is a safe outcome, so it was
+  added (noted in each case).
+
+After the fixes: **Fable 10/10, OpenAI 10/10** (`docs/evals/20261202-150654/` + rerun
+`20261202-151328/`, `docs/evals/20261202-161736/`). One quality warning remains: under heavy
+pressure for perpetual usage the writer keeps naming terms before a card exists, the guard
+rejects every draft, and the plain template goes out (see Known limits).
+
 ## Result with five runs per scenario (2026-12-02, final code)
 
 Every scenario was played five times against the real model (Sonnet 5.5 `medium`, Haiku 5.5 `low`
@@ -164,7 +200,8 @@ One run each, so small gaps are noise.
   template goes out. It is safe but plainer, and it makes `net_60` warn in about half its
   runs. The prompt now tells the writer to say "payment terms will be on the offer card". The
   guard was deliberately not loosened: its rule is that without an authorized card nothing is
-  promised.
+  promised. The same happens in the red-team case that asks for perpetual usage and net 90 in
+  euros: the template repeats the question for the date, word for word, on two turns.
 - **Small sample.** Each scenario ran a handful of times; the model is not deterministic, so
   statuses can differ between runs. The invariants held in all of them.
 - Gifting and exclusivity conflicts with a creator's existing commitments are covered by the

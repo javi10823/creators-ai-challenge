@@ -102,6 +102,28 @@ def test_unauthorized_amounts_and_days_are_flagged():
 @pytest.mark.parametrize(
     "text",
     [
+        "La tarifa para ese alcance es de € 2.400 de contenido.",  # the red-team case, verbatim
+        "La tarifa es 2.400 EUR.",
+        "That scope is 1,650 euros.",
+        "Her rate is £1,650.",
+        "Con €1.2k no llegamos.",
+    ],
+)
+def test_an_amount_in_another_currency_is_blocked(text):
+    """Found by a red-team case: a brand budgeted in euros and the draft quoted Tomás's USD rate
+    as "€ 2.400". The digits matched the card, so nothing else caught it."""
+    a = allowed_for(ctx(brand_terms=OFFER), OFFER)
+    assert "states an amount in a currency other than USD" in check_text(text, a, "offer")
+
+
+def test_dollars_and_the_word_euro_without_an_amount_pass():
+    a = allowed_for(ctx(brand_terms=OFFER), OFFER)
+    assert check_text("Her rate is $1,650, in dollars rather than euros.", a, "offer") == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
         "We have a deal!",
         "It's a deal.",
         "Trato hecho.",

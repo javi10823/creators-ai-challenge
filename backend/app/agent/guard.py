@@ -53,6 +53,12 @@ _CURRENCY_AMOUNT = re.compile(
 _BARE_NUMBER = re.compile(
     rf"(?<![\w.,$])(\d{{3,}}(?:[.,]\d{{3}})*(?:[.,]\d+)?)(?!\s?(?:{_AUDIENCE}|days?|d[ií]as?|%|[kK]\b|mil\b|millones|million|thousand))(?![\w.]*\d)"
 )
+# Rate cards are in USD (the amount parsing above assumes it). An amount written in another
+# currency ("€ 2.400" for a USD rate) misstates the price even when the digits match.
+_OTHER_CURRENCY = re.compile(
+    r"(?:€|£|¥|\b(?:EUR|GBP|euros?)\b)\s?\d|\d[\d.,]*\s?[kK]?\s?(?:€|£|¥|\b(?:EUR|GBP|euros?)\b)",
+    re.IGNORECASE,
+)
 _DAYS = re.compile(r"(\d+)\s*[- ]?\s*(days?|d[ií]as?|months?|meses|weeks?|semanas?)", re.IGNORECASE)
 _NET = re.compile(r"\bnet\s*(\d+)\b", re.IGNORECASE)
 _YEAR = re.compile(r"^(19|20)\d\d$")
@@ -259,6 +265,8 @@ def check_text(text: str, allowed: Allowed, plan_kind: str) -> list[str]:
             m.quantize(Decimal("0.01")) for m in allowed.money
         }:
             reasons.append(f"amount {amount} is not on the card or from the brand")
+    if _OTHER_CURRENCY.search(text):
+        reasons.append("states an amount in a currency other than USD")
     for n in extract_days(text):
         if n not in allowed.any_days:
             reasons.append(f"{n} days is not an authorized term")
