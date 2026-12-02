@@ -523,6 +523,20 @@ async def test_a_private_note_is_not_relayed_to_the_brand(make_runner, lucia):
     assert "floor" not in last and "300" not in last and "follow up" in last
 
 
+async def test_a_post_close_answer_goes_out_exactly_as_the_creator_wrote_it(make_runner, lucia):
+    """Her screen says "it is sent exactly as you write it": no model rewrite in between."""
+    runner, llms = await make_runner()
+    await closed_conversation(runner, llms, lucia)
+    llms.structured.script.append(understanding(intent="post_close_request"))
+    esc_id = uuid.UUID(
+        (await runner.process(await lucia.say("Move go-live to March 1?")))["awaiting_creator"]
+    )
+    llms.writer.default = say("Sure thing, March 1 it is!")  # must never be used
+    note = "The price stays. Moving go-live to March 1 works for me."
+    await runner.process(await answer(lucia, esc_id, "reject", note))
+    assert (await msgs(lucia))[-1].content == f"I checked with Lucía: {note}"
+
+
 async def test_a_post_close_answer_needs_text_for_the_brand(make_runner, lucia):
     runner, llms = await make_runner()
     await closed_conversation(runner, llms, lucia)

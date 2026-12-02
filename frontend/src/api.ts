@@ -35,6 +35,9 @@ export const put = <T,>(p: string, b: unknown) => req<T>('PUT', p, b)
 
 /** A readable message for any failure, including field-level validation errors. */
 export function explain(err: unknown, fallback = 'Something went wrong.'): string {
+  // fetch() rejects with a TypeError when the server cannot be reached (restart, redeploy,
+  // offline). Say so: the views keep their last data and polling recovers on its own.
+  if (err instanceof TypeError) return 'Cannot reach the server right now. Retrying automatically…'
   if (!(err instanceof ApiError)) return fallback
   if (err.code === 'validation_error' && Array.isArray(err.details)) {
     return (err.details as { field: string; message: string }[])

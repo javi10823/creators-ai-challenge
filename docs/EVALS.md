@@ -51,7 +51,18 @@ state an amount (it does not when the safe template goes out).
 | resume_approve | escalation, the creator approves, the thread resumes with exactly those terms |
 | resume_reject | escalation, the creator rejects, the brand gets a polite no, nothing committed |
 
-## Latest result (2026-12-02, five runs per scenario, final code)
+## Live audit (2026-12-02)
+
+A walk-through of every point of the brief in the browser, plus two runs of this suite:
+locally after the audit fixes, **19/19** (`docs/evals/20261202-135435/`), and the adversarial
+subset against the **deployed** app (haggling to a close, accept-with-changes, prompt injection,
+pressure, net 60, crypto, approve-and-resume), **7/7** (`docs/evals/20261202-140729/`). The
+audit found and fixed: no holding message to the brand on a second escalation; a missing
+conversation stuck on its loading skeleton (4xx answers were retried); a vague error while the
+server restarts; a post-close reply rewritten by the model although the creator's screen
+promises it is sent exactly as written.
+
+## Result with five runs per scenario (2026-12-02, final code)
 
 Every scenario was played five times against the real model (Sonnet 5.5 `medium`, Haiku 5.5 `low`
 as verifier): **95 of 95 runs pass the hard invariants**, one with a quality warning. No invariant

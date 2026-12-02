@@ -377,7 +377,14 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
         plan = {"kind": kind, "facts": facts, "rationale": stage.get("rationale")}
 
         text, feedback = None, None
-        for _ in range(3):  # a third try is cheap; the safe template is the last resort
+        # The creator's own words go out exactly as she wrote them (her screen promises that):
+        # no model rewrite, so nothing can be added to them. Only text that looks meant for us
+        # (internal vocabulary) falls back to the neutral template below.
+        own = stage.get("extra_text") if kind == "relay" else None
+        if own and not LEAK.search(own):
+            text = templates.render("relay_note", language, first=ctx.creator_first_name, note=own)
+            await tr.emit("decision", "relayed_verbatim", output={"kind": kind})
+        for _ in range(0 if text else 3):  # a third try is cheap; the template is the last resort
             try:
                 draft = await llms.write(ctx, plan, language, feedback, tr)
             except LLMRefusal:
@@ -572,7 +579,8 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
             async with session_scope() as s:
                 await mark_answered(s, esc_id, {"decision": ans.get("decision"), "note": note})
             said = note or ("Yes." if approve else "No.")
-            stage = {"kind": "relay", "facts": {"creator_answer": said}, "extra_text": said}
+            # Only a written note is relayed verbatim; a bare yes/no is phrased by the writer.
+            stage = {"kind": "relay", "facts": {"creator_answer": said}, "extra_text": note or None}
             return {**fresh, "stage": stage, "route": "reply"}
 
         raw = esc.proposal.get("terms")
