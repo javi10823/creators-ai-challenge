@@ -101,6 +101,31 @@ async def commit_offer(
         .execution_options(**FRESH)
     )
     if existing is not None:
+        # Same terms already on the table. After a crash-retry our message is already stored and
+        # nothing is added. But if the brand wrote AFTER our last message (for example "final
+        # answer?" and we hold the same number), the brand must still get a reply: a plain text
+        # message that points at the same offer. No new commitment is made.
+        last_seq = await session.scalar(
+            select(func.max(Message.seq)).where(Message.conversation_id == conversation_id)
+        )
+        last_role = (
+            await session.scalar(
+                select(Message.role).where(
+                    Message.conversation_id == conversation_id, Message.seq == last_seq
+                )
+            )
+            if last_seq
+            else None
+        )
+        if last_role == "brand":
+            msg = await add_message(
+                session, conversation_id, role="agent", content=message_text, offer_id=existing.id
+            )
+            conv.status = "awaiting_brand"
+            await session.flush()
+            return CommitResult(
+                True, authorization=auth, offer_id=existing.id, message_id=msg.id, created=False
+            )
         return CommitResult(True, authorization=auth, offer_id=existing.id, created=False)
 
     brand_offer = await session.scalar(

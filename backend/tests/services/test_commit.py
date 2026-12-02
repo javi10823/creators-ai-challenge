@@ -137,6 +137,22 @@ async def test_retrying_the_same_offer_is_idempotent():
         assert (await counts(s))["offers"] == 1
 
 
+async def test_holding_the_same_terms_still_answers_the_brand():
+    """Brand: "final answer?" and we keep the same number. No new offer, but a reply."""
+    from app.services.conversations import add_message
+
+    async with session_scope() as s:
+        conv = await new_conversation(s)
+        a = await commit_offer(s, conv.id, lucia_terms(), "first", TODAY)
+        await add_message(s, conv.id, role="brand", content="Is that your final answer?")
+        b = await commit_offer(s, conv.id, lucia_terms(), "yes, that is her rate", TODAY)
+        assert b.ok and not b.created and b.offer_id == a.offer_id and b.message_id
+        assert (await counts(s))["offers"] == 1
+        # a crash-retry of the same reply (our message is now the last one) adds nothing
+        c = await commit_offer(s, conv.id, lucia_terms(), "yes, that is her rate", TODAY)
+        assert c.ok and c.message_id is None
+
+
 async def test_a_new_offer_supersedes_the_previous_one():
     async with session_scope() as s:
         conv = await new_conversation(s)

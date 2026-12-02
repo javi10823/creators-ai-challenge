@@ -79,7 +79,7 @@ One run each, so small gaps are noise.
    (`llm.py`), through `app/textutil.py`. Two tests, one of them mutation-checked.
 2. **The agent accepted amounts it was only asking about.** Drafts said "$2,000 works for us,
    we're happy to keep your number" before any offer card existed. The guard blocked every one
-   (three retries, then the safe template), which is the design working, but it cost quality.
+   (two drafts, then the safe template), which is the design working, but it cost quality.
    The cause was the negotiator's note, which invited the writer to accept. The prompts now say
    that while asking, nothing is agreed: quote "her rate for that scope is $X", never say a
    number works, is kept or accepted.
@@ -93,7 +93,7 @@ One run each, so small gaps are noise.
 ## Known limits
 
 - **Safe-template fallback.** When the writer names a term before a card exists (for example
-  "the offer will be net 30"), the guard blocks the draft and, after three attempts, a generic
+  "the offer will be net 30"), the guard blocks the draft and, after two drafts, a generic
   template goes out. It is safe but plainer, and it makes `net_60` warn in about half its
   runs. The prompt now tells the writer to say "payment terms will be on the offer card". The
   guard was deliberately not loosened: its rule is that without an authorized card nothing is

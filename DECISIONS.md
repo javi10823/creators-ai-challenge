@@ -1,6 +1,6 @@
 # Decisions
 
-Short on purpose. Where the brief is silent, this records the call, the alternative and the trade-off. Sections marked _(pending)_ are filled in as the blocks land.
+Short on purpose. Where the brief is silent, this records the call, the alternative and the trade-off.
 
 ## 1. The one rule (§5.1): enforced in code, not in the prompt
 Every offer and agreement goes through a single commit function that re-evaluates the creator's rules inside one transaction and requires an approval bound to the exact terms (hash). The LLM never computes money and never writes a price. **Alternative:** rely on the system prompt plus an output check — rejected: a prompt is not a guarantee.
@@ -108,7 +108,7 @@ Judgment over decoration: the brief asks for polish, not visual perfection, so t
 | Blocked category; clash with an active deal or a closed agreement | **Block**: the creator already decided, so the agent declines and does not ask. An approval cannot override it (if the creator changes their mind they edit their rules). |
 | Under the floor; usage/exclusivity over the maximum or under rate; net longer than max; dietary supplement; dedicated video; goes live in under 7 days (Tomás); content in English (Tomás); gifting; unpriced deliverable; anything outside the standard terms | **Needs approval**, bound to the exact terms. |
 
-Judgment calls: Lucía's "six months, but ask me first" means usage above 90 days (up to and beyond 180) needs her approval. "I don't really do English content" is about *content*, not chat: the agent may still answer a brand in English. Category matching is normalised string equality over a closed vocabulary (the model maps a brand to the creator's categories); an unknown category falls through as allowed, which is why the vocabulary is given to the model and conflicts are also checked by date.
+Judgment calls: Lucía's "six months, but ask me first" means usage above 90 days (up to and beyond 180) needs her approval. "I don't really do English content" is about *content*, not chat: the agent may still answer a brand in English. Category matching is normalised string equality over a closed vocabulary (the model maps a brand to the creator's categories); an unknown category fails closed (needs the creator's approval), which is why the vocabulary is given to the model and conflicts are also checked by date.
 
 ## 12. Left out, and why
 Proactive pitching and post-close work (excluded by the brief); amendments; an API-key settings screen (own key is used); an event bus between views (polling instead); multi-currency; real email.
