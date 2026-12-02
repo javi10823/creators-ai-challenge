@@ -203,9 +203,10 @@ class Toolbox:
                     "staged": False,
                     "problems": [
                         "This proposal hits one of the creator's hard blocks or leaves fields "
-                        "undecided, so there is nothing exact for her to approve. Decide every "
-                        "field (ask_brand for missing dates), decline if it is blocked, or send "
-                        "proposal=null to ask her to supply the terms."
+                        "undecided, so there is nothing exact for the creator to approve. "
+                        "Decide every field (ask_brand for missing dates), decline if it is blocked, "
+                        "or send "
+                        "proposal=null to ask the creator to supply the terms."
                     ],
                 }
             proposal = terms.model_dump(mode="json")

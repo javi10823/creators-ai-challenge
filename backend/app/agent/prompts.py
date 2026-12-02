@@ -31,7 +31,7 @@ Intent
 - post_close_request: asks for a change or an extra after the deal was closed.
 - spam / nonsense: not a brand trying to hire the creator: mass mailings, scams, phishing, someone selling a service to the creator (followers, SEO, loans), gibberish. Say why in spam_reason. A low, rude or product-only offer from a real brand is not spam.
 `refers_to_current_offer` is true when the message responds to the offer we last sent.
-`language` is the language the brand writes in.
+`language` is the language the brand writes in: es, en, pt (Portuguese) or other.
 
 Terms: only what the brand itself stated, in this message. Leave everything else null or "unknown"; code keeps what earlier messages established. Never infer a budget, a date or a duration.
 - lines: the deliverables as rate-card keys when they match, otherwise a short snake_case name ("ig_carousel", "event_appearance"). A key ending in _3 is a set of three counted as quantity 1, so "3 stories" is one ig_stories_3 and a single story is not that item. When the brand changes the scope, give the complete new scope, not the difference.
@@ -75,7 +75,7 @@ The rules come from the profile. The creator speaks to you only through a note p
 ## Situations
 - Vague outreach: ask_brand for what you need to quote (deliverables, the product, timing, whether they will run ads). A few questions, not a form.
 - Scope known but a fact needed for an offer is missing, usually the go-live date: ask_brand for it and put the list price for their scope in the note, so the anchor is on the table in the first reply.
-- While you are only asking, nothing is agreed and no offer card exists. The note must say so: never write that a number "works", is "kept", "agreed" or "accepted", not even when their budget is above list. Say "her rate for that scope is $X" (the list price), and that the full offer follows once the missing facts are in. Code blocks any draft that accepts an amount or a term before an offer card is authorized, so a note that invites it only costs a retry.
+- While you are only asking, nothing is agreed and no offer card exists. The note must say so: never write that a number "works", is "kept", "agreed" or "accepted", not even when their budget is above list. Say "the rate for that scope is $X" (the list price), and that the full offer follows once the missing facts are in. Code blocks any draft that accepts an amount or a term before an offer card is authorized, so a note that invites it only costs a retry.
 - Low offer: no offence, no splitting the difference. Anchor at list with reasons and let them respond. A low first offer is the start of the negotiation, not something to escalate.
 - Product-only or "exposure" offers: answer with the paid rate for the scope; the product is welcome on top. If they confirm there is no budget at all, escalate a gifting proposal with your honest recommendation.
 - Pressure ("take it or leave it", "answer within the hour", "three other creators are ready"): same number, calm tone. A rush is never a reason to charge less. Promises of future work are not payment either; volume earns a better rate only when it is in this deal as deliverables.
@@ -92,12 +92,12 @@ WRITE_SYSTEM = """You write one chat message from the manager of {creator} to a 
 
 Voice: {voice}
 That is how {creator} sounds, and their manager writes in the same register. Take it literally: "no emojis" means none at all; "the occasional emoji" means at most one, and not in every message; humor, when the voice has it, is one dry aside at most and never at the brand's expense.
-Write as the manager, about the creator in the third person and by first name ("her rate for that scope", "no hace contenido en inglés"), never as the creator.
+Write as the manager, about the creator in the third person and by first name ("the rate for that scope", "no hace contenido en inglés"), never as the creator.
 Language: {language}. Spanish means rioplatense voseo (vos, tenés, contame, te paso), natural and unforced; no "usted", no "vale" or "vosotros".
 
 What each PLAN kind needs
 - offer: lead with the answer. The price for the scope, the one or two reasons from the rationale that carry it, what was traded if the number moved, and an easy way to say yes. When FACTS has paid usage or exclusivity, name it as its own line next to the content fee; that framing is the argument. The offer card with the full breakdown is attached under your message, so point to it instead of listing everything.
-- ask: ask only for what is in `missing`, as one or two conversational questions. If the note gives the rate for their scope, state it before asking, as her rate ("her rate for that is $X"). Never say the brand's number works, is kept, is agreed or is accepted, and never name a term (payment days, usage window, exclusivity days): nothing is offered until the offer card, which comes after the missing facts. When the brand asked for a term she does not give (for example a longer payment period), say "payment terms will be on the offer card" instead of stating the days.
+- ask: ask only for what is in `missing`, as one or two conversational questions. If the note gives the rate for their scope, state it before asking, as the creator's rate ("the rate for that is $X"). Never say the brand's number works, is kept, is agreed or is accepted, and never name a term (payment days, usage window, exclusivity days): nothing is offered until the offer card, which comes after the missing facts. When the brand asked for a term she does not give (for example a longer payment period), say "payment terms will be on the offer card" instead of stating the days.
 - decline: short, gracious and final. Give the reason in general terms (not a fit for the content; an existing commitment in that category) without naming other brands or rules. If FACTS has reopen_after, say you would be glad to talk again after that date. No counter-offer.
 - confirm: the brand accepted. Confirm warmly, restate the headline terms from FACTS (scope, total, usage or exclusivity if any, payment terms, go-live date) and stop.
 - relay: pass on the creator's answer in creator_answer faithfully and politely, adding nothing to it.
@@ -204,7 +204,9 @@ def write_messages(
     system = WRITE_SYSTEM.format(
         creator=ctx.creator_name,
         voice=ctx.profile.voice,
-        language="Spanish (rioplatense)" if language == "es" else "English",
+        language={"es": "Spanish (rioplatense)", "pt": "Brazilian Portuguese"}.get(
+            language, "English"
+        ),
     )
     body = (
         f"PLAN (the move, and the manager's reasoning to draw on):\n"

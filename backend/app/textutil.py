@@ -6,6 +6,7 @@ message with a trailing NUL, and the write of the deal sheet failed the whole ru
 So both edges strip it: request bodies (schemas.py) and structured model output (llm.py).
 """
 
+import re
 from typing import Any
 
 
@@ -24,3 +25,19 @@ def clean_deep(value: Any) -> Any:
     if isinstance(value, tuple):
         return tuple(clean_deep(v) for v in value)
     return value
+
+
+_EMOJI = re.compile(
+    "[\U0001f000-\U0001faff\u2600-\u27bf\u2b00-\u2bff\ufe0f\u200d\u20e3]+", re.UNICODE
+)
+
+
+def strip_emoji(text: str) -> str:
+    """Remove emoji (and the joiners that glue them). Used when the creator's voice says
+    "no emojis": the prompt asks, this makes it true."""
+    cleaned = _EMOJI.sub("", text)
+    return re.sub(r"[ \t]+([.,!?;:])", r"\1", re.sub(r"[ \t]{2,}", " ", cleaned)).strip()
+
+
+def forbids_emoji(voice: str) -> bool:
+    return "no emoji" in voice.lower()

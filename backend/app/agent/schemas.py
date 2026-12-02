@@ -56,7 +56,7 @@ class Understanding(BaseModel):
         "spam",
         "nonsense",
     ]
-    language: Literal["es", "en", "other"]
+    language: Literal["es", "en", "pt", "other"]
     refers_to_current_offer: bool = False
     terms: TermsDraft | None = None
     evidence: list[Quote] = []

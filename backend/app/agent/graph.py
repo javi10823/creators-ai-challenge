@@ -49,6 +49,7 @@ from app.services.escalations import (
     reasons_from,
     upsert_escalation,
 )
+from app.textutil import forbids_emoji, strip_emoji
 
 
 class State(TypedDict, total=False):
@@ -112,7 +113,7 @@ def _proposal(terms: Terms | None, ctx) -> dict[str, Any] | None:
 
 
 def _lang(u_lang: str | None) -> str:
-    return "es" if u_lang == "es" else "en"
+    return u_lang if u_lang in ("es", "pt") else "en"
 
 
 def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
@@ -349,6 +350,8 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
             except LLMRefusal:
                 feedback = ["writer_refused"]
                 break
+            if forbids_emoji(ctx.profile.voice):
+                draft = strip_emoji(draft)  # "no emojis" is enforced here, not only asked
             verdict = await run_guard(
                 llms, tr, ctx, draft, terms, kind, extra_text=stage.get("extra_text")
             )
@@ -558,7 +561,7 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
                 )
             said = (
                 "The creator said yes, but there were no exact terms to approve"
-                + (f" (her words: {note})" if note else "")
+                + (f" (the creator's words: {note})" if note else "")
                 + ". Propose terms within the rules, or ask the brand for what is missing."
             )
             return {**fresh, "creator_note": said, "route": after}
