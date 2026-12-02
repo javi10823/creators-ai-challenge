@@ -195,6 +195,30 @@ async def test_a_question_does_not_take_the_offer_off_the_table(make_runner, luc
     assert (await conv_of(lucia)).status == "awaiting_brand"
 
 
+async def test_a_question_may_restate_the_offer_on_the_table(make_runner, lucia):
+    """Live UI case: while holding a $3,600 card at net 15, every question that restated
+    "net 15" and the go-live date was refused (no card for an `ask`), so the brand got a
+    generic template. The live offer is authorized: restating it grants nothing new."""
+    runner, llms = await make_runner()
+    script_first_offer(llms, brand_fee="300")
+    await runner.process(await lucia.first("We have $300 for one Reel and a story set."))
+
+    llms.structured.script.append(understanding(intent="counter"))
+    llms.negotiator.script.append(call("ask_brand", missing=["budget"], note="hold the card"))
+    llms.writer.script.append(say("The card stays at $1,650, net 30, live Feb 1. Any room?"))
+    llms.verifier.script.append(
+        Claims(
+            grants=[
+                Grant(kind="fee", value="1650.00", quote="$1,650"),
+                Grant(kind="payment_days", value="30", quote="net 30"),
+                Grant(kind="go_live_date", value="2027-02-01", quote="live Feb 1"),
+            ]
+        )
+    )
+    await runner.process(await lucia.say("That's all we have. Can you do it for $300?"))
+    assert (await msgs(lucia))[-1].content.startswith("The card stays at $1,650")
+
+
 async def test_every_step_is_traced_including_tools_guard_and_commit(make_runner, lucia):
     runner, llms = await make_runner()
     script_first_offer(llms)

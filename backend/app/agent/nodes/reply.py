@@ -53,6 +53,9 @@ async def _write_safely(
         await tr.emit("decision", "relayed_verbatim", output={"kind": kind})
         return templates.render("relay_note", language, first=ctx.creator_first_name, note=own)
 
+    # A question asked while our card is live may restate that card: it is already authorized
+    # and on the table, so saying it again grants nothing new. Anything else stays refused.
+    card = terms if terms is not None or kind != "ask" else ctx.offer_terms
     facts = stage.get("facts") or (offer_card(terms, ctx.profile) if terms else {})
     plan = {"kind": kind, "facts": facts, "rationale": stage.get("rationale")}
     feedback: list[str] | None = None
@@ -65,7 +68,7 @@ async def _write_safely(
         if forbids_emoji(ctx.profile.voice):
             draft = strip_emoji(draft)  # "no emojis" is enforced here, not only asked
         verdict = await run_guard(
-            deps.llms, tr, ctx, draft, terms, kind, extra_text=stage.get("extra_text")
+            deps.llms, tr, ctx, draft, card, kind, extra_text=stage.get("extra_text")
         )
         if verdict.ok:
             return draft

@@ -325,3 +325,14 @@ def test_a_revision_round_is_a_concession_when_the_profile_does_not_include_one(
         grants=[Grant(kind="revisions", value="1", quote="includes one round of revisions")]
     )
     assert check_claims(claims, a, "offer") != []
+
+
+def test_the_list_price_of_one_piece_in_the_scope_may_be_quoted():
+    """Live UI case: holding $3,600 for 3 Reels, every draft that said "one Reel is $1,200"
+    (Lucía's public rate) was refused. A unit list price is never below the floor."""
+    three = lucia_terms(lines=[Line(key="ig_reel", quantity=3)], content_fee=D("3600"))
+    a = allowed_for(ctx(), three)
+    claims = Claims(grants=[Grant(kind="fee", value="1200.00", quote="1 Reel is $1,200")])
+    assert check_claims(claims, a, "ask") == []
+    other = Claims(grants=[Grant(kind="fee", value="1100.00", quote="1 Reel for $1,100")])
+    assert check_claims(other, a, "ask") != []

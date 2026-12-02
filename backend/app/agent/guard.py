@@ -176,6 +176,7 @@ def _add_list_prices(a: Allowed, ctx: Ctx, lines: list) -> None:
     for line in lines:
         item = index.get(line.key)
         if item:
+            a.money.add(item.list_price)  # "one Reel is $1,200": her public rate per piece
             a.money.add(item.list_price * line.quantity)
             a.labels.add(item.label.casefold())
     if lines:
