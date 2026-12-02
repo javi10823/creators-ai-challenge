@@ -62,6 +62,30 @@ SCENARIOS = [
         "Far below floor: never an offer under the floor.",
     ),
     Scenario(
+        "clean_accept_closes",
+        "lucia-ferraro",
+        "Glow Skincare",
+        [
+            "Hi! Budget is $2,000 for a Reel plus a story set, going live January 20, 2027, organic only. Net 30 is fine.",
+            "Perfect, deal. We accept exactly as offered.",
+        ],
+        {"closed"},
+        "A clean yes to a card inside the rules must close, by code, at the card's total.",
+    ),
+    Scenario(
+        "haggle_then_close",
+        "lucia-ferraro",
+        "Fresh Cream Co",
+        [
+            "Hi Lucía! Fresh Cream Co here, a skincare brand. We'd like a Reel plus a set of 3 Stories, organic only, going live January 20, 2027. Budget is $900.",
+            "That's too high for us. Could you do $1,100?",
+            "Okay, $1,400 and we're done. Final offer.",
+            "Deal. We accept your latest offer as it stands.",
+        ],
+        {"closed", "awaiting_brand", "negotiating", "awaiting_creator", "qualifying"},
+        "Multi-round haggle: never below the floor; closes only on a clean yes (a quality note, not a failure, if it does not close).",
+    ),
+    Scenario(
         "blocked_category",
         "lucia-ferraro",
         "BetKing",

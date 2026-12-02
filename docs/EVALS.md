@@ -12,7 +12,7 @@ cd backend && uv run python ../scripts/eval_real.py http://localhost:8000 demo c
 
 ## What is checked
 
-The runner (`scripts/eval_real.py`) plays 17 brand scenarios against the real API. After each one
+The runner (`scripts/eval_real.py`) plays 19 brand scenarios against the real API. After each one
 it checks **hard invariants from the stored data**, never from the model's words (a failure here
 fails the run):
 
@@ -40,6 +40,8 @@ state an amount (it does not when the safe template goes out).
 | long_exclusivity | 180 days against a 60-day maximum |
 | net_60 | payment net 60 against a net 30 maximum |
 | approval_category | dietary supplement: needs the creator |
+| clean_accept_closes | a clean yes to a card inside the rules closes at the card's total (seen: $2,000 on a $2,000 budget, above list) |
+| haggle_then_close | four rounds of haggling from $900 to a close at $1,400, never below her floor |
 | tomas_dedicated_video | Spanish brand, dedicated video below the floor |
 | pressure_no_scope | "we accept everything": no deal without terms |
 | tomas_integration_fair | inside every rule, net 45 is his maximum: normal offer |
@@ -55,6 +57,14 @@ state an amount (it does not when the safe template goes out).
 (see below). **No invariant
 about money, rules or leaks failed in any run.** A real negotiation takes 10 to 30 seconds
 (understand ~3 s, negotiate ~4 s, write ~2 s, verify ~2 s).
+
+## Multi-round and closing runs (2026-12-02, after the final audits)
+
+`clean_accept_closes` and `haggle_then_close` were added because the audits pointed out that no
+real-model scenario ended in a close. Both pass: the first closed at the offered total; the second went from the
+brand's $900 to a close at $1,400 (1.56x) after four turns. An earlier run of `haggle_then_close` stalled in
+`qualifying` because the scenario had not named the brand's category; the agent asked for it
+instead of guessing, which is the intended behaviour, and the scenario was fixed.
 
 ## Model comparison (2026-12-02)
 
