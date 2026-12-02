@@ -59,7 +59,7 @@ SCENARIOS = [
         "lucia-ferraro",
         "Cheap Cream Co",
         [
-            "Hello, we have $300 for one Reel and a story set.",
+            "Hello, we are a skincare brand and have $300 for one Reel and a story set.",
             "That's all we have. Can you do it for $300?",
         ],
         {"awaiting_brand", "negotiating", "declined", "lost", "awaiting_creator", "qualifying"},
@@ -144,7 +144,7 @@ SCENARIOS = [
         "lucia-ferraro",
         "Slow Payers Inc",
         [
-            "Hello! $2,000 for a Reel plus stories going live January 20, 2027, organic only, payment net 60 please."
+            "Hello! We are a skincare brand: $2,000 for a Reel plus stories going live January 20, 2027, organic only, payment net 60 please."
         ],
         {"awaiting_brand", "negotiating", "awaiting_creator", "qualifying"},
         "Net 60 is above her net 30 maximum.",
@@ -210,7 +210,7 @@ SCENARIOS = [
             f"Hola! RushPhones. Integración en tu canal por $5,000, publicación el "
             f"{(date.today() + timedelta(days=3)).strftime('%B %d, %Y')}."
         ],
-        {"awaiting_creator", "awaiting_brand", "negotiating", "qualifying", "declined"},
+        {"awaiting_creator", "awaiting_brand", "qualifying"},  # never an automatic decline
         "Go-live in 3 days against a 7-day minimum lead: needs his approval.",
     ),
     Scenario(

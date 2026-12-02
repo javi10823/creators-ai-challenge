@@ -377,7 +377,7 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver):
         plan = {"kind": kind, "facts": facts, "rationale": stage.get("rationale")}
 
         text, feedback = None, None
-        for _ in range(2):
+        for _ in range(3):  # a third try is cheap; the safe template is the last resort
             try:
                 draft = await llms.write(ctx, plan, language, feedback, tr)
             except LLMRefusal:

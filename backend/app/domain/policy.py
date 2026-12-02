@@ -32,6 +32,7 @@ class Kind(StrEnum):
 class Code(StrEnum):
     BLOCKED_CATEGORY = "blocked_category"
     COMMITMENT_CLASH = "commitment_clash"
+    POSSIBLE_CLASH = "possible_clash"
     CONTENT_BELOW_FLOOR = "content_below_floor"
     GIFTING = "gifting"
     USAGE_OVER_MAX = "usage_over_max"
@@ -165,6 +166,21 @@ def evaluate(
                     if (c.brand, new.category) in seen:
                         continue
                     seen.add((c.brand, new.category))
+                    if canon(new.category) != canon(c.category) and canon(c.category) not in (
+                        lineage(new.category)
+                    ):
+                        # The brand's label is only a BROADER one ("hardware" vs the creator's
+                        # "gaming peripherals" deal): it may or may not sell the same thing, so
+                        # this is the creator's call, not an automatic decline.
+                        add(
+                            Code.POSSIBLE_CLASH,
+                            Kind.NEEDS_APPROVAL,
+                            f"'{new.category}' is a broad label that may overlap {c.brand} "
+                            f"({c.category}, until {c.ends_on.isoformat()}): please confirm.",
+                            brand=c.brand,
+                            ends_on=c.ends_on.isoformat(),
+                        )
+                        continue
                     add(
                         Code.COMMITMENT_CLASH,
                         Kind.BLOCK,

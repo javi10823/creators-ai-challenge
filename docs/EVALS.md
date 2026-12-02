@@ -87,6 +87,29 @@ before an offer exists and the agent, correctly, will not promise them; in 3 of 
 `qualifying` without quoting a price. Since the offer no longer waits for a go-live date, most
 other scenarios reach a card on the first reply.
 
+### What the stored transcripts showed (and what changed because of it)
+
+Reading the 95 transcripts, not just the pass counts, found real problems that the invariants
+cannot see:
+
+- `tomas_short_lead` was declined 5 of 5 times: a brand filed under "hardware" overlapped the
+  creator's gaming-peripherals exclusivity and was treated as a hard clash. A broad label is now
+  the creator's call (`possible_clash`, needs approval); only the same or a narrower category
+  clashes automatically. After the fix the scenario escalates to the creator in 3 of 3 runs, and
+  its expected statuses no longer include `declined`.
+- With a brand paying above list, the ask reply quoted the lower list price ($1,650 against a
+  $2,000 offer). The guard no longer allows list prices when the brand's own fee is at or above
+  list, and a brand fee above our counter blocks the counter even if the brand never mentioned
+  ads or exclusivity.
+- The agent asked for the go-live date before any offer even when the date was irrelevant to her
+  rules. The ask tool now refuses that case and tells the model to propose. Scenarios that did not
+  state a category were fixed (the agent correctly asks for it).
+- A third writer draft is now tried before the safe template, and the writer prompt no longer
+  contains a sample closing line that every reply copied.
+
+Still open: in `haggle_then_close` the agent concedes on the first "too high" and then takes the
+brand's "final offer" without trading anything; this is a prompt/policy problem, not a safety one.
+
 ## Multi-round and closing runs (2026-12-02, after the final audits)
 
 `clean_accept_closes` and `haggle_then_close` were added because the audits pointed out that no

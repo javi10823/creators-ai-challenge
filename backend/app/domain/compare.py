@@ -7,9 +7,10 @@ from app.domain.terms import Presence, Surcharge, Terms
 ZERO = Decimal("0.00")
 
 
-def _days(s: Surcharge) -> int | None:
-    """Obligation in days: 0 when absent, None when requested but not specified."""
-    if s.status == Presence.NONE:
+def _days(s: Surcharge, unknown_is_none: bool = False) -> int | None:
+    """Obligation in days: 0 when absent, None when requested but not specified. For the
+    brand's own terms, a thing it never mentioned is a thing it is not asking for."""
+    if s.status == Presence.NONE or (unknown_is_none and s.status == Presence.UNKNOWN):
         return 0
     if s.status == Presence.REQUESTED:
         return s.days
@@ -32,8 +33,8 @@ def brand_is_strictly_better(brand: Terms, ours: Terms) -> bool:
     ]:
         return False
     b_money, o_money = _money(brand), _money(ours)
-    b_usage, o_usage = _days(brand.usage), _days(ours.usage)
-    b_excl, o_excl = _days(brand.exclusivity), _days(ours.exclusivity)
+    b_usage, o_usage = _days(brand.usage, True), _days(ours.usage)
+    b_excl, o_excl = _days(brand.exclusivity, True), _days(ours.exclusivity)
     if b_money is None or o_money is None or b_usage is None or b_excl is None:
         return False
     if o_usage is None or o_excl is None:

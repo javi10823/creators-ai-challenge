@@ -1,6 +1,7 @@
 """Executes the model's tool calls. All logic is in code; the model only chooses."""
 
 import json
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -11,7 +12,7 @@ from app.agent.schemas import draft_to_terms
 from app.agent.tool_specs import ACTION_TOOLS, ARG_MODELS
 from app.agent.tracing import Tracer, jsonable
 from app.domain.authorize import approvable, authorize
-from app.domain.categories import canon, vocabulary
+from app.domain.categories import canon, lineage, vocabulary
 from app.domain.compare import brand_is_strictly_better
 from app.domain.policy import evaluate
 from app.domain.pricing import bundle_fee, content_range, fill_surcharges, quote
@@ -223,7 +224,31 @@ class Toolbox:
         self.action = {"type": "decline", "reason": a.reason, "reopen_after": a.reopen_after}
         return {"staged": True}
 
+    def _only_optional_facts_missing(self, missing: list[str]) -> bool:
+        """True when scope, budget and category are known and what is being asked for (the date,
+        ads) is not needed to make a checked offer: no lead-time rule and no commitment in the
+        brand's category that a date could clash with."""
+        bt, ctx = self.ctx.brand_terms, self.ctx
+        if not (bt and bt.lines and bt.content_fee is not None and bt.category):
+            return False
+        if ctx.profile.rules.min_lead_days is not None:
+            return False
+        if lineage(bt.category) & {c for x in ctx.commitments for c in lineage(x.category)}:
+            return False
+        words = r"date|go[- ]?live|timing|when|launch|schedule"
+        if ctx.offer_id is None:  # before any offer, "will you run ads?" can wait for the card
+            words += r"|ads?\b|usage|whitelist|paid"
+        optional = re.compile(words, re.I)
+        return bool(missing) and all(optional.search(m) for m in missing)
+
     async def _ask_brand(self, a) -> dict[str, Any]:
+        if self._only_optional_facts_missing(a.missing):
+            return {
+                "staged": False,
+                "error": "Do not ask yet: scope and budget are known and the date is not needed "
+                "for a priced offer. Call propose_terms now (usage none, go_live null); the "
+                "offer message asks for the date.",
+            }
         self.action = {"type": "ask", "missing": a.missing, "note": a.note}
         return {"staged": True}
 

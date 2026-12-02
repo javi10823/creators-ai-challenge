@@ -227,3 +227,11 @@ def test_unknown_fields_do_not_raise_violations():
 def test_surcharge_status_none_clears_numbers():
     s = Surcharge(status=Presence.NONE, days=30, fee=D("5"))
     assert s.days is None and s.fee is None
+
+
+def test_a_broad_label_overlapping_an_exclusive_deal_is_the_creators_call_not_a_decline():
+    """A brand filed under "hardware" may or may not sell gaming peripherals: ask Tomás."""
+    broad = tomas_terms(category="hardware", go_live=date(2026, 12, 20))
+    ev = evaluate(broad, TOMAS, [NOVAGEAR], TODAY)
+    assert Code.POSSIBLE_CLASH in codes(ev) and Code.COMMITMENT_CLASH not in codes(ev)
+    assert all(v.kind != Kind.BLOCK for v in ev.violations if v.code == Code.POSSIBLE_CLASH)

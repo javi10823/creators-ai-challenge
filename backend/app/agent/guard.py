@@ -180,8 +180,17 @@ def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
     if ctx.first_brand_offer:
         a.money.add(Decimal(ctx.first_brand_offer))
     a.money |= set(ctx.past_offer_numbers)
+    bt = ctx.brand_terms
+    above_list = bool(
+        bt
+        and bt.lines
+        and bt.content_fee is not None
+        and bt.content_fee >= content_range(ctx.profile, bt.lines).list_total
+    )
     for terms in (authorized, ctx.brand_terms):  # each scope on its own: never concatenated
-        if terms and terms.lines:
+        if terms and terms.lines and not above_list:
+            # When the brand already pays at or above list, quoting the (lower) list price
+            # would undercut the creator's own money: it is not a number we may say.
             _add_list_prices(a, ctx, terms.lines)
             _add_list_prices(card, ctx, terms.lines)
     a.keys |= card.keys

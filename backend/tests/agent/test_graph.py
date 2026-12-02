@@ -575,6 +575,7 @@ async def test_two_bad_drafts_fall_back_to_the_safe_template(make_runner, lucia)
     llms.writer.script.insert(
         1, say("Lu will do it for $1,300 flat.")
     )  # an amount nobody authorized
+    llms.writer.script.insert(2, say("It will be $777 for her."))  # and a third bad one
     await runner.process(
         await lucia.first(
             "Hi! We're Glow Skincare. Our budget is $800 for a Reel plus a story set."
@@ -597,11 +598,12 @@ async def test_two_bad_drafts_fall_back_to_the_safe_template(make_runner, lucia)
 async def test_if_the_verifier_is_down_nothing_unverified_is_sent(make_runner, lucia):
     runner, llms = await make_runner()
     script_first_offer(llms)
-    llms.writer.script.append(
-        say("Here is the offer, details on the card.")
-    )  # second attempt also unverifiable
+    llms.writer.script += [
+        say("Here is the offer, details on the card."),
+        say("Here is the offer, details on the card."),
+    ]  # every attempt is unverifiable
     llms.verifier.default = None
-    llms.verifier.script += [RuntimeError("timeout"), RuntimeError("timeout")]
+    llms.verifier.script += [RuntimeError("timeout")] * 3
     await runner.process(
         await lucia.first(
             "Hi! We're Glow Skincare. Our budget is $800 for a Reel plus a story set."
