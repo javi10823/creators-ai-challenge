@@ -116,7 +116,7 @@ def draft_to_terms(draft: TermsDraft) -> Terms:
 
     try:
         return Terms(
-            lines=[Line(key=x.key, quantity=max(1, x.quantity)) for x in draft.lines],
+            lines=[Line(key=x.key, quantity=x.quantity) for x in draft.lines],
             content_fee=draft.content_fee if draft.content_fee not in (None, "") else None,
             usage=sur(draft.usage),
             exclusivity=sur(draft.exclusivity),

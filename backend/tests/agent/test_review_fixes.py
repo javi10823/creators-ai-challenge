@@ -650,3 +650,12 @@ def test_an_answered_request_resumes_only_with_the_same_decision():
     AgentRunner._validate_answer(answered, {"decision": "approve"})  # the crash-retry: resume
     with pytest.raises(ApprovalError):
         AgentRunner._validate_answer(answered, {"decision": "reject"})  # never flip a decision
+
+
+@pytest.mark.parametrize("quantity", [0, -3, 1001])
+def test_invalid_quantities_are_rejected_not_repaired(quantity):
+    """A 0 or negative quantity used to become 1 piece; binding terms must fail instead."""
+    from app.agent.schemas import draft_to_terms
+
+    with pytest.raises(ValueError):
+        draft_to_terms(TermsDraft(lines=[LineDraft(key="instagram_reel", quantity=quantity)]))

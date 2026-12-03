@@ -111,7 +111,7 @@ class Toolbox:
 
     async def _price_terms(self, a) -> dict[str, Any]:
         profile = self.ctx.profile
-        lines = [Line(key=x.key, quantity=max(1, x.quantity)) for x in a.lines]
+        lines = [Line(key=x.key, quantity=x.quantity) for x in a.lines]
         rng = content_range(profile, lines)
         bundle = bundle_fee(profile, lines)
         fee = (
