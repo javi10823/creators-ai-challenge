@@ -5,7 +5,7 @@ An AI agent that acts as a content creator's manager. The creator sets their rat
 > **Status:** complete and deployed. Backend, rules engine, negotiation agent, live API, login, full UI (brand chat, creator queue, Inspector) and real-model evals are done; the smoke test passes against the public URL. Deploy notes: [`DEPLOY.md`](DEPLOY.md).
 
 - **Live demo:** https://creators-ai-challenge-production.up.railway.app
-- **Login:** user `demo`, password `NhXoR31isRwcWbJL` (single shared demo account; sign in, then use "I am the brand" to negotiate and "I am the creator" to answer)
+- **Login:** user `demo`; the password is sent with the submission (single shared demo account; sign in, then use "I am the brand" to negotiate and "I am the creator" to answer)
 - **Model in the deployed app:** Claude Sonnet 5.5 (`medium` effort) to negotiate and write, Claude Haiku 5.5 (`low`) as verifier. Why, with measurements: [`DECISIONS.md`](DECISIONS.md) §10.
 
 ## The design in one paragraph
