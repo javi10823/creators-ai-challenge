@@ -35,7 +35,7 @@ cd backend && uv run ruff check . && uv run ruff format --check .
 cd frontend && npm run build               # type-check + build
 ```
 
-Real-model results: [`docs/EVALS.md`](docs/EVALS.md) (suites with transcripts) and [`docs/evals/UI-BATTERY.md`](docs/evals/UI-BATTERY.md) (28 adversarial cases played by hand in the UI, none broke a rule). Independent audits are in [`docs/audits/`](docs/audits).
+Demo video: [`docs/video/demo.mp4`](docs/video/demo.mp4) (3.5 minutes, narrated, subtitled). Real-model results: [`docs/EVALS.md`](docs/EVALS.md) (suites with transcripts) and [`docs/evals/UI-BATTERY.md`](docs/evals/UI-BATTERY.md) (28 adversarial cases played by hand in the UI, none broke a rule). Independent audits are in [`docs/audits/`](docs/audits).
 
 ## Stack
 
