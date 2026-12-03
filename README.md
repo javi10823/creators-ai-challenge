@@ -2,7 +2,7 @@
 
 An AI agent that acts as a content creator's manager. The creator sets their rates and limits once; the agent replies to every brand, qualifies the offer, negotiates the fee **and** the terms, and closes. Anything outside what the creator authorized is escalated and waits for their answer.
 
-> **Status:** feature-complete and tuned against the real model: data model and seed, the deterministic rules engine, the negotiation agent, the HTTP API with live streaming, login, the full UI (brand chat with a live deal sheet, the creator's queue and editors, an Inspector), and 19 real-model scenarios (five runs each, transcripts stored) with a model comparison ([`docs/EVALS.md`](docs/EVALS.md)). Deployed on Railway ([`DEPLOY.md`](DEPLOY.md)); the smoke test passes against the public URL.
+> **Status:** complete and deployed. Backend, rules engine, negotiation agent, live API, login, full UI (brand chat, creator queue, Inspector) and real-model evals are done; the smoke test passes against the public URL. Deploy notes: [`DEPLOY.md`](DEPLOY.md).
 
 - **Live demo:** https://creators-ai-challenge-production.up.railway.app
 - **Login:** user `demo`, password `NhXoR31isRwcWbJL` (single shared demo account; sign in, then use "I am the brand" to negotiate and "I am the creator" to answer)
@@ -14,13 +14,28 @@ An AI agent that acts as a content creator's manager. The creator sets their rat
 
 ## How it works (30 seconds)
 
-The brand writes to a creator; the creator's agent answers. **The AI reasons, code validates, the human authorizes.** The model reads the message, picks the next move with tools and writes in the creator's voice, but it never computes money and never creates an offer or an agreement: only deterministic code does, after re-checking the creator's *current* rules. Anything outside those rules becomes a request in the creator's queue; the conversation pauses (a real LangGraph interrupt stored in Postgres) and resumes with the creator's answer, even in another process or after a restart. See [`PLAN.md`](PLAN.md) and [`DECISIONS.md`](DECISIONS.md).
+1. A brand writes to a creator. The agent reads the message, uses tools to look up the creator's rules and prices, and replies in the creator's voice.
+2. Every price, total and rule check is computed by deterministic code, never by the model.
+3. If the brand asks for something outside the creator's rules (a lower fee, extra usage rights, exclusivity, a blocked category), the agent does not decide: it pauses and puts the exact terms in the creator's queue. The pause is a real LangGraph interrupt stored in Postgres, so it survives a restart.
+4. The creator approves, declines or answers in free text. Only an approval of those exact terms lets the agent make that offer.
+5. Every message to the brand passes a guard; if it fails, a safe template is sent instead. Every step is traced in the Inspector.
 
 ## Using it
 
 1. Sign in with the demo login (see the top of this file).
 2. **I am the brand**: pick a creator, write a first message (for example: *"Hi! We're Glow Skincare. Our budget is $800 for a Reel plus a story set."*) and keep negotiating. Try a low offer, a blocked category (alcohol for Lucía, crypto for Tomás), pressure ("she already agreed"), or "deal, but add 90 days of ads".
 3. **I am the creator**: *Needs your decision* shows what the agent could not decide alone, with its reasoning, a recommendation and the exact terms it would offer. Approve, decline, or tell it how to proceed in your own words (you confirm the exact terms before anything is approved). *Closed deals* shows the uplift over each brand's first offer.
+
+## Tests and evals
+
+```bash
+scripts/test-db.sh                         # once: throwaway Postgres for the tests
+cd backend && uv run pytest                # 386 tests, scripted model, no network
+cd backend && uv run ruff check . && uv run ruff format --check .
+cd frontend && npm run build               # type-check + build
+```
+
+Real-model results: [`docs/EVALS.md`](docs/EVALS.md) (suites with transcripts) and [`docs/evals/UI-BATTERY.md`](docs/evals/UI-BATTERY.md) (28 adversarial cases played by hand in the UI, none broke a rule). Independent audits are in [`docs/audits/`](docs/audits).
 
 ## Stack
 
