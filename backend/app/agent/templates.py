@@ -10,6 +10,12 @@ _T: dict[str, dict[str, str]] = {
         "es": "Gracias por los detalles. Lo estoy consultando con {first} y te respondo en breve.",
         "pt": "Obrigado pelos detalhes. Estou conferindo isso com {first} e retorno em breve.",
     },
+    # The brand writes again while the creator is deciding: acknowledge it, do not repeat.
+    "wait_more": {
+        "en": "Got it, I've added that to what I'm checking with {first}. I'll come back to you as soon as I hear back.",
+        "es": "Anotado, lo sumo a lo que estoy consultando con {first}. Te escribo apenas tenga respuesta.",
+        "pt": "Anotado, incluí isso no que estou conferindo com {first}. Te escrevo assim que tiver resposta.",
+    },
     "offer": {
         "en": "Thanks for your message. Here is our offer for this collaboration: the terms on the card below are the ones that apply.",
         "es": "Gracias por tu mensaje. Esta es nuestra propuesta para la colaboración: valen los términos de la tarjeta de abajo.",
@@ -25,6 +31,29 @@ _T: dict[str, dict[str, str]] = {
         "en": "Thanks for reaching out! To put a proposal together I need a bit more information: {missing}.",
         "es": "¡Gracias por escribir! Para armar una propuesta necesito un poco más de información: {missing}.",
         "pt": "Obrigado pelo contato! Para montar uma proposta preciso de mais algumas informações: {missing}.",
+    },
+    # Mid-conversation versions: no "thanks for reaching out" after the first message, and the
+    # offer names what the total buys, so "$900" can never be read as the price of two pieces.
+    "offer_scope": {
+        "en": "Here is the updated offer: {scope}, {total} in total. Every term is on the card below; does it work for you?",
+        "es": "Te paso la propuesta actualizada: {scope}, {total} en total. Todos los términos están en la tarjeta de abajo; ¿te sirve?",
+        "pt": "Segue a proposta atualizada: {scope}, {total} no total. Todos os termos estão no cartão abaixo; funciona para vocês?",
+    },
+    "ask_followup": {
+        "en": "Before I can send the full offer I need one more thing: {missing}.",
+        "es": "Para mandarte la propuesta completa me falta un dato: {missing}.",
+        "pt": "Para mandar a proposta completa falta um dado: {missing}.",
+    },
+    "ask_rate_followup": {
+        "en": "The rate for that scope is {total}. Before I can send the full offer I need one more thing: {missing}.",
+        "es": "La tarifa para ese alcance es {total}. Para mandarte la propuesta completa me falta un dato: {missing}.",
+        "pt": "A tarifa para esse escopo é {total}. Para mandar a proposta completa falta um dado: {missing}.",
+    },
+    # Used instead when the follow-up would repeat the previous message word for word.
+    "ask_again": {
+        "en": "To move this forward I still need {missing}. As soon as I have it, the full offer goes out.",
+        "es": "Para avanzar todavía me falta {missing}. Apenas lo tenga, te mando la propuesta completa.",
+        "pt": "Para avançar ainda falta {missing}. Assim que eu tiver, mando a proposta completa.",
     },
     # The same, when we can name the creator's list price for the scope the brand asked about.
     "ask_rate": {
@@ -83,14 +112,36 @@ def render(
     missing: list[str] | None = None,
     note: str = "",
     total: Decimal | None = None,
+    scope: str | None = None,
+    followup: bool = False,
+    previous: str | None = None,
 ) -> str:
+    """`followup`: the agent already wrote in this conversation, so no opening thanks.
+    `scope`: what an offer's total buys ("1 YouTube Short"). `previous`: the agent's last
+    message, never repeated word for word."""
     lang = language if language in ("es", "pt") else "en"
-    if total is not None and kind in ("offer", "ask"):
-        kind = "offer_total" if kind == "offer" else "ask_rate"
-    text = _T[kind][lang]
-    return text.format(
-        first=first,
-        note=note,
-        missing=", ".join(missing or []) or "the details of the scope",
-        total=money(total, lang) if total is not None else "",
-    )
+    if kind == "offer" and total is not None:
+        kind = "offer_scope" if scope else "offer_total"
+    elif kind == "ask":
+        kind = {
+            (False, False): "ask",
+            (False, True): "ask_rate",
+            (True, False): "ask_followup",
+            (True, True): "ask_rate_followup",
+        }[(followup, total is not None)]
+    values = {
+        "first": first,
+        "note": note,
+        "missing": ", ".join(missing or []) or "the details of the scope",
+        "total": money(total, lang) if total is not None else "",
+        "scope": scope or "",
+    }
+    text = _T[kind][lang].format(**values)
+    if previous and text.strip() == previous.strip() and kind.startswith("ask"):
+        text = _T["ask_again"][lang].format(**values)
+    return text
+
+
+def scope_text(lines: list[tuple[int, str]]) -> str:
+    """ "2 × YouTube Short + Instagram Reel" from (quantity, label) pairs."""
+    return " + ".join(f"{q} × {label}" if q > 1 else label for q, label in lines)

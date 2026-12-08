@@ -214,6 +214,7 @@ class Toolbox:
             and prev.content_fee is not None
             and terms.content_fee is not None
             and terms.content_fee < prev.content_fee
+            and terms.lines == prev.lines  # a smaller scope at full rates is a move, not a cut
         ):
             return {
                 "staged": False,

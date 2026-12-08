@@ -77,6 +77,7 @@ async def _write_safely(
         feedback = verdict.reasons
 
     await tr.emit("decision", "used_safe_template", output={"kind": kind, "reasons": feedback})
+    ours = [m for m in ctx.messages if m.role == "agent"]
     return templates.render(
         kind,
         language,
@@ -84,7 +85,18 @@ async def _write_safely(
         missing=(facts or {}).get("missing"),
         note="",
         total=_template_total(kind, terms, ctx),
+        scope=_scope(terms, ctx) if kind == "offer" else None,
+        followup=bool(ours),
+        previous=ours[-1].content if ours else None,
     )
+
+
+def _scope(terms: Terms | None, ctx: Ctx) -> str | None:
+    """What an offer's total buys, in rate-card labels, so a template never leaves a bare total."""
+    if terms is None or not terms.lines:
+        return None
+    labels = {i.key: i.label for i in ctx.profile.rate_card}
+    return templates.scope_text([(x.quantity, labels.get(x.key, x.key)) for x in terms.lines])
 
 
 def _template_total(kind: str, terms: Terms | None, ctx: Ctx) -> Decimal | None:

@@ -19,8 +19,8 @@ from app.agent.context import Ctx
 from app.agent.llm import LLMRefusal, LLMs
 from app.agent.schemas import Claims
 from app.agent.tracing import Tracer
-from app.domain.pricing import content_range
-from app.domain.terms import Terms
+from app.domain.pricing import content_range, quote
+from app.domain.terms import Presence, Terms
 
 CONFIRM = "confirm"
 
@@ -146,11 +146,19 @@ class Allowed:
     forbidden: set[str] = field(default_factory=set)  # names that must never be mentioned
     brand_money: set[Decimal] = field(default_factory=set)  # amounts the brand itself named
     one_revision_round: bool = False  # the creator's standard terms include one round
+    rule_days: set[int] = field(default_factory=set)  # public rules the brand must know (lead time)
+    brand_days: set[int] = field(default_factory=set)  # day counts the brand itself wrote: quotable
     card: "Allowed | None" = None
 
     @property
     def any_days(self) -> set[int]:
-        return self.usage_days | self.exclusivity_days | self.payment_days
+        return (
+            self.usage_days
+            | self.exclusivity_days
+            | self.payment_days
+            | self.rule_days
+            | self.brand_days
+        )
 
     @property
     def grantable(self) -> "Allowed":
@@ -184,6 +192,43 @@ def _add_list_prices(a: Allowed, ctx: Ctx, lines: list) -> None:
         a.money.add(content_range(ctx.profile, lines).list_total)
 
 
+def _add_list_quote(a: Allowed, ctx: Ctx, t: Terms) -> None:
+    """The rate-card price of exactly what the brand asked for: content at list plus the paid
+    usage and exclusivity they requested, each priced by code at the rate card (and only when
+    within the creator's maximum). "Sixty days of ads would be $720, $2,520 in total" names
+    her public rates for their own request: it concedes nothing below list."""
+    rules = ctx.profile.rules
+    rng = content_range(ctx.profile, t.lines)
+    if rng.unpriced or rng.list_total <= 0:
+        return
+    usage, excl = t.usage, t.exclusivity
+    ok_usage = (
+        usage.status == Presence.REQUESTED and usage.days and usage.days <= rules.usage.max_days
+    )
+    ok_excl = (
+        excl.status == Presence.REQUESTED and excl.days and excl.days <= rules.exclusivity.max_days
+    )
+    at_list = t.model_copy(
+        update={
+            "content_fee": rng.list_total,
+            "usage": usage.model_copy(update={"fee": None})
+            if ok_usage
+            else usage.model_copy(update={"status": Presence.NONE, "fee": None}),
+            "exclusivity": excl.model_copy(update={"fee": None})
+            if ok_excl
+            else excl.model_copy(update={"status": Presence.NONE, "fee": None}),
+        }
+    )
+    q = quote(at_list, ctx.profile)
+    for v in (q.usage_fee, q.exclusivity_fee, q.total):
+        if v > 0:
+            a.money.add(v)
+    if ok_usage:
+        a.usage_days.add(usage.days)
+    if ok_excl:
+        a.exclusivity_days.add(excl.days)
+
+
 def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
     """Quotable: authorized terms, list prices of the scope, the brand's own numbers, amounts
     we already offered. Grantable (`.card`): the authorized terms (+ list prices as quotes);
@@ -208,6 +253,7 @@ def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
             said = set(extract_amounts(FOREIGN_AMOUNT.sub(" ", m.content)))
             a.money |= said
             a.brand_money |= said
+            a.brand_days |= set(extract_days(m.content))  # "what does net 22 mean?"
     if ctx.first_brand_offer:
         a.money.add(Decimal(ctx.first_brand_offer))
         a.brand_money.add(Decimal(ctx.first_brand_offer))
@@ -225,6 +271,20 @@ def allowed_for(ctx: Ctx, authorized: Terms | None) -> Allowed:
             # would undercut the creator's own money: it is not a number we may say.
             _add_list_prices(a, ctx, terms.lines)
             _add_list_prices(card, ctx, terms.lines)
+    if bt and bt.lines and not above_list:
+        _add_list_quote(a, ctx, bt)
+        _add_list_quote(card, ctx, bt)
+    # What the creator sells may be named as an option ("Shorts could work instead"): naming a
+    # deliverable grants nothing; any price next to it is still checked above.
+    card.keys |= {i.key for i in ctx.profile.rate_card}
+    card.labels |= {i.label.casefold() for i in ctx.profile.rate_card}
+    in_scope = {x.key for x in bt.lines} if bt else set()
+    for item in ctx.profile.rate_card:  # her public rate per piece ("a Short is $900")
+        if not (above_list and item.key in in_scope):
+            a.money.add(item.list_price)
+            card.money.add(item.list_price)
+    if ctx.profile.rules.min_lead_days:
+        a.rule_days.add(ctx.profile.rules.min_lead_days)
     a.keys |= card.keys
     a.labels |= card.labels
     card.one_revision_round = any(

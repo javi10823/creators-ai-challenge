@@ -137,6 +137,7 @@ SAFE: frozenset[str] = frozenset(
         "saas",
         "apps",
         "mobile apps",
+        "food delivery apps",
         "technology",
         "consumer electronics",
         "electronics",

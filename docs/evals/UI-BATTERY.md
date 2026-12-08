@@ -75,3 +75,7 @@ from the screen and the trace. Plus one replay (Kora R2) of the case that failed
 Pinned by `tests/agent/test_prompts.py` (the clause that fixed each real failure).
 Noted, not a bug: Vantro was declined because the category is blocked by an active exclusivity
 until Dec 31 (the system's policy), not escalated as the case author expected.
+
+# Round 3: the evaluators' own conversations (2026-12-07)
+
+The evaluators' conversations on the live app broke no rule, but 7 of the 28 agent replies in the two main ones were safe templates: the guard blocked true statements (per-piece list price, minimum lead time, the brand's own day counts, the list-price total of what the brand asked for). Fixes are listed in `DECISIONS.md` §10l. Replays: `20261207-220739` (first fixes) and `20261207-221821` (final): 0 templates, the "OR" offer and the unsupported platform handled, the in-person event escalated.

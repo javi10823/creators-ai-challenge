@@ -134,7 +134,9 @@ class AgentRunner:
                         conversation_id,
                         role="agent",
                         kind="wait",
-                        content=templates.render("wait", lang, first=first),
+                        content=templates.render(
+                            "wait" if waits == 0 else "wait_more", lang, first=first
+                        ),
                     )
             return {"queued_until_creator_answers": True}
 

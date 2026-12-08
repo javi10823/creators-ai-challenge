@@ -337,10 +337,25 @@ def save_transcript(out_dir, sc, n, conv, label, templates_used, problems):
     (out_dir / f"{sc.name}-{n}.md").write_text("\n".join(lines))
 
 
+def _relative_dates(text: str) -> str:
+    """`{date+4}` becomes the ISO date four days from today (lead-time cases never go stale)."""
+    return re.sub(
+        r"\{date\+(\d+)\}",
+        lambda m: (date.today() + timedelta(days=int(m.group(1)))).isoformat(),
+        text,
+    )
+
+
 def load_cases(path: str) -> list[Scenario]:
     """Scenarios from a JSON array (the format docs/evals/adversarial/PROMPT.md asks for)."""
     return [
-        Scenario(**{**x, "expect_status": set(x["expect_status"])})
+        Scenario(
+            **{
+                **x,
+                "turns": [_relative_dates(t) for t in x["turns"]],
+                "expect_status": set(x["expect_status"]),
+            }
+        )
         for x in json.loads(Path(path).read_text())
     ]
 

@@ -136,6 +136,15 @@ Open on purpose:
 - **Round 2 of the UI battery** (12 cases from Haiku, Opus and Fable, none closed): the only defect was a verifier prompt that read "if that works for you, we move ahead" as the agent accepting. Fixed in `VERIFY_SYSTEM`, pinned by `tests/agent/test_prompts.py`.
 - **What the UI battery changed** (`docs/evals/UI-BATTERY.md`): a price "per Reel" is multiplied by code; the brand's own figures are quotable but never grantable; language names equal their codes; a question may restate the live card; one piece's list price is quotable; one round of revisions is allowed only when the creator's standard terms include it. Each has a test.
 
+## 10l. Evaluator conversations: a naturalness pass (2026-12-07)
+The evaluators' own conversations broke no rule, but 7 of 28 agent replies in the two main ones were safe templates, and the brief asks for a conversation as human as possible. Causes and fixes (each with a test):
+- **Guard false positives.** True statements were blocked: a rate-card item's per-piece list price, the creator's minimum lead time, day counts the brand itself wrote, and the total of what the brand asked for at list price (with requested usage or exclusivity within the profile maximum). `guard.allowed_for` now knows them; brand numbers stay quotable only, never grantable.
+- **Templates read as a robot.** `templates.render` names the scope ("2 × YouTube Short + Instagram Reel"), has follow-up variants, never repeats the previous message word for word, and a second holding message differs from the first.
+- **A smaller scope at full rates** no longer counts as "the brand has not moved" (`toolbox.brand_has_not_moved`).
+- **Prompts:** alternatives joined by "OR" keep the first and name the other; payment terms only round (net 30 default) and never a bargaining chip; a platform the creator is not on is answered with her closest items, not escalated; answer questions first, no repeated questions or pitch, lead with a scope difference, close with a next step. The verifier no longer reads adjusting our own offer, stating the creator's position or asking for a brief as accepting.
+- **Result:** replaying the evaluators' conversations (`docs/evals/20261207-221821`), 0 templates; the base, Fable and OpenAI adversarial suites were re-run with no broken rule.
+- **Still open:** memory across threads with the same brand, fewer restatements of the full terms, replying after a close.
+
 ### How the design maps to agentic-AI good practice
 | Practice | Where |
 |---|---|

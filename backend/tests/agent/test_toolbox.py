@@ -80,3 +80,30 @@ async def test_the_fee_does_not_drop_until_the_brand_moves():
     assert (await propose(c, "1200.00"))["staged"] is True  # holding is always allowed
     c.brand_moved = True
     assert (await propose(c, "1100.00"))["staged"] is True  # a real counter earns a move
+
+
+async def test_a_smaller_scope_at_full_rates_is_a_move_not_a_fee_cut():
+    """Evaluator run (Facundo Deal): one Short at $900 instead of two at $1,400 was refused as
+    'the fee drops while the brand has not moved', though that rule itself says to offer a
+    different scope. Fitting the scope to the budget is allowed; cutting the same scope is not."""
+    from app.agent.schemas import LineDraft, SurchargeDraft, TermsDraft
+
+    class A:
+        terms = TermsDraft(
+            lines=[LineDraft(key="ig_reel")],
+            content_fee="1200.00",
+            usage=SurchargeDraft(status="none"),
+            exclusivity=SurchargeDraft(status="none"),
+            net_days=15,
+            go_live="2027-02-01",
+            content_language="es",
+            category="skincare",
+        )
+        rationale = "one Reel fits their budget"
+
+    c = ctx(brand_terms=None)
+    c.offer_terms = lucia_terms(
+        lines=[Line(key="ig_reel"), Line(key="ig_stories_3")], content_fee=D("1650"), net_days=15
+    )
+    c.brand_moved = False
+    assert (await Toolbox(c, tracer=None)._propose_terms(A()))["staged"] is True

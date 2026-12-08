@@ -35,6 +35,41 @@ CLAUSES = [
         "do not promise to check it with {creator} later",
         "ClipForge: promised to check a Twitch add-on with the creator when nothing was pending",
     ),
+    (
+        prompts.NEGOTIATE_SYSTEM,
+        "never an odd figure such as net 22",
+        "Evaluator run (Facundo Deal): the brand had to ask what 'net 22' meant",
+    ),
+    (
+        prompts.UNDERSTAND_SYSTEM,
+        "record only the first option",
+        "Evaluator run (Postmates): 'Reel and Story OR a TikTok' was priced as all three",
+    ),
+    (
+        prompts.NEGOTIATE_SYSTEM,
+        "Platforms the creator does not have",
+        "Evaluator run (Facundo Skincare): Instagram asked of a YouTube creator was escalated",
+    ),
+    (
+        prompts.WRITE_SYSTEM,
+        "no question you already asked",
+        "Evaluator run (Postmates): 'what go-live date are you aiming for?' five times in a row",
+    ),
+    (
+        prompts.WRITE_SYSTEM,
+        "so a total can never be read as the price of the bigger scope",
+        "Evaluator run (Facundo Deal): a one-Short $900 card was read as two Shorts",
+    ),
+    (
+        prompts.VERIFY_SYSTEM,
+        "adjusting our offer is not accepting the deal",
+        "Evaluator run (Postmates): 'happy to go with the 30-day license' was read as acceptance",
+    ),
+    (
+        prompts.VERIFY_SYSTEM,
+        "putting the brand's link or discount code in the caption or description",
+        "Evaluator run (Facundo Deal): 'with your link included' was read as an extra promise",
+    ),
 ]
 
 

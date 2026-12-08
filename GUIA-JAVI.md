@@ -284,6 +284,13 @@ docker compose exec db psql -U talent -c "select name, kind, duration_ms, left(o
 - **Moneda explícita y versión de prompt:** un monto en euros nunca se lee como dólares; cada llamada al modelo lleva `prompt_version` en la traza.
 - Pregunta probable: "¿por qué las tarjetas viejas usan la versión del perfil?". Porque la tarjeta incluye los términos estándar. Si Lucía los edita mañana, un acuerdo cerrado tiene que seguir mostrando lo que se pactó (`services/profile.Profiles`).
 
+### Bloque 10: feedback de los evaluadores (2026-12-07)
+- Revisé las conversaciones que armaron ellos. **Ninguna rompió una regla**, pero en las dos principales 7 de 28 respuestas fueron plantillas: el guard frenaba cosas verdaderas (precio de lista por pieza, plazo mínimo, días que escribió la marca, el total de lo que pidió la marca a precio de lista).
+- `guard.allowed_for` ahora las conoce (los números de la marca se citan, nunca se conceden). Las plantillas nombran el alcance, tienen variante de seguimiento y nunca repiten el mensaje anterior.
+- Prompts: "A o B" toma la primera; pagos solo redondos (net 30); plataforma que la creadora no tiene → sus piezas más parecidas, sin escalar; responder primero, no repetir, cerrar con siguiente paso.
+- Resultado: repitiendo sus conversaciones, 0 plantillas (`docs/evals/20261207-221821`), y las suites adversariales sin romper reglas.
+- Pendiente: memoria entre hilos con la misma marca, menos repetición de términos, responder después del cierre.
+
 ## 9. Cómo correrlo
 
 ```bash
